@@ -45,3 +45,4 @@ eval/dataset/files/
 eval/results/chroma/
 eval/results/eval.db
 eval/results/*_cache.json
+eval/results/fresh_photos/

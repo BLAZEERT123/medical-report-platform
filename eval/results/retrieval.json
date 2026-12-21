@@ -1,0 +1,123 @@
+{
+  "questions": 60,
+  "overall": {
+    "dense": {
+      "n": 60,
+      "recall@1": 0.317,
+      "recall@3": 0.717,
+      "recall@5": 0.933,
+      "mrr": 0.558
+    },
+    "bm25": {
+      "n": 60,
+      "recall@1": 0.433,
+      "recall@3": 0.717,
+      "recall@5": 0.917,
+      "mrr": 0.61
+    },
+    "hybrid": {
+      "n": 60,
+      "recall@1": 0.4,
+      "recall@3": 0.867,
+      "recall@5": 0.95,
+      "mrr": 0.635
+    },
+    "hybrid+intent": {
+      "n": 60,
+      "recall@1": 0.6,
+      "recall@3": 0.967,
+      "recall@5": 0.967,
+      "mrr": 0.777
+    }
+  },
+  "by_question_type": {
+    "value": {
+      "dense": {
+        "n": 42,
+        "recall@1": 0.071,
+        "recall@3": 0.619,
+        "recall@5": 0.929,
+        "mrr": 0.405
+      },
+      "bm25": {
+        "n": 42,
+        "recall@1": 0.5,
+        "recall@3": 0.81,
+        "recall@5": 0.952,
+        "mrr": 0.675
+      },
+      "hybrid": {
+        "n": 42,
+        "recall@1": 0.262,
+        "recall@3": 0.857,
+        "recall@5": 0.952,
+        "mrr": 0.556
+      },
+      "hybrid+intent": {
+        "n": 42,
+        "recall@1": 0.5,
+        "recall@3": 0.952,
+        "recall@5": 0.952,
+        "mrr": 0.721
+      }
+    },
+    "trend": {
+      "dense": {
+        "n": 18,
+        "recall@1": 0.889,
+        "recall@3": 0.944,
+        "recall@5": 0.944,
+        "mrr": 0.917
+      },
+      "bm25": {
+        "n": 18,
+        "recall@1": 0.278,
+        "recall@3": 0.5,
+        "recall@5": 0.833,
+        "mrr": 0.457
+      },
+      "hybrid": {
+        "n": 18,
+        "recall@1": 0.722,
+        "recall@3": 0.889,
+        "recall@5": 0.944,
+        "mrr": 0.819
+      },
+      "hybrid+intent": {
+        "n": 18,
+        "recall@1": 0.833,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.907
+      }
+    }
+  },
+  "latency_ms_p50": {
+    "dense": 19.9,
+    "bm25": 19.9,
+    "hybrid": 24.0,
+    "hybrid+intent": 24.0
+  },
+  "final_config_misses_outside_top3": [
+    {
+      "id": "q001",
+      "question": "Am I anaemic going by my latest blood report?",
+      "rank": 9,
+      "top3": [
+        "CBC report dated 20 March 2026 (2026-03-20) from Mandala Path Labs, ordered by Dr. Shalini",
+        "CBC report dated 14 January 2026 (2026-01-14) from Riverstone Clinical Laboratory, ordered",
+        "OTHER report dated 2 April 2026 (2026-04-02) from Riverstone Clinical Laboratory, ordered "
+      ]
+    },
+    {
+      "id": "q014",
+      "question": "How is my blood sugar control over the last 3 months?",
+      "rank": 6,
+      "top3": [
+        "HbA1c [average blood sugar over the past 3 months; used for diabetes control]: 6.1 %, refe",
+        "HbA1c [average blood sugar over the past 3 months; used for diabetes control] trend, chang",
+        "HbA1c [average blood sugar over the past 3 months; used for diabetes control]: 10.4 %, ref"
+      ]
+    }
+  ]
+}

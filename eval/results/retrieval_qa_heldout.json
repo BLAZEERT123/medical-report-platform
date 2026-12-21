@@ -1,0 +1,153 @@
+{
+  "questions": 55,
+  "overall": {
+    "dense": {
+      "n": 55,
+      "recall@1": 0.291,
+      "recall@3": 0.636,
+      "recall@5": 0.891,
+      "mrr": 0.517
+    },
+    "bm25": {
+      "n": 55,
+      "recall@1": 0.509,
+      "recall@3": 0.727,
+      "recall@5": 0.818,
+      "mrr": 0.641
+    },
+    "hybrid": {
+      "n": 55,
+      "recall@1": 0.473,
+      "recall@3": 0.745,
+      "recall@5": 0.909,
+      "mrr": 0.637
+    },
+    "hybrid+intent": {
+      "n": 55,
+      "recall@1": 0.673,
+      "recall@3": 0.909,
+      "recall@5": 0.927,
+      "mrr": 0.79
+    }
+  },
+  "by_question_type": {
+    "value": {
+      "dense": {
+        "n": 40,
+        "recall@1": 0.125,
+        "recall@3": 0.5,
+        "recall@5": 0.85,
+        "mrr": 0.386
+      },
+      "bm25": {
+        "n": 40,
+        "recall@1": 0.5,
+        "recall@3": 0.8,
+        "recall@5": 0.875,
+        "mrr": 0.658
+      },
+      "hybrid": {
+        "n": 40,
+        "recall@1": 0.425,
+        "recall@3": 0.8,
+        "recall@5": 0.925,
+        "mrr": 0.621
+      },
+      "hybrid+intent": {
+        "n": 40,
+        "recall@1": 0.6,
+        "recall@3": 0.9,
+        "recall@5": 0.925,
+        "mrr": 0.746
+      }
+    },
+    "trend": {
+      "dense": {
+        "n": 15,
+        "recall@1": 0.733,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.867
+      },
+      "bm25": {
+        "n": 15,
+        "recall@1": 0.533,
+        "recall@3": 0.533,
+        "recall@5": 0.667,
+        "mrr": 0.594
+      },
+      "hybrid": {
+        "n": 15,
+        "recall@1": 0.6,
+        "recall@3": 0.6,
+        "recall@5": 0.867,
+        "mrr": 0.679
+      },
+      "hybrid+intent": {
+        "n": 15,
+        "recall@1": 0.867,
+        "recall@3": 0.933,
+        "recall@5": 0.933,
+        "mrr": 0.908
+      }
+    }
+  },
+  "latency_ms_p50": {
+    "dense": 19.4,
+    "bm25": 21.2,
+    "hybrid": 24.6,
+    "hybrid+intent": 24.0
+  },
+  "final_config_misses_outside_top3": [
+    {
+      "id": "H001",
+      "question": "hb latest?",
+      "rank": 7,
+      "top3": [
+        "CBC report dated 20 March 2026 (2026-03-20) from Mandala Path Labs, ordered by Dr. Shalini",
+        "Hemoglobin [oxygen-carrying protein in red blood cells; low levels mean anemia] trend, cha",
+        "CBC report dated 14 January 2026 (2026-01-14) from Riverstone Clinical Laboratory, ordered"
+      ]
+    },
+    {
+      "id": "H014",
+      "question": "tg kitne the",
+      "rank": null,
+      "top3": [
+        "DIABETES report dated 8 October 2026 (2026-10-08) from Riverstone Clinical Laboratory, ord",
+        "Postprandial Glucose (Glucose Post Prandial) [blood sugar measured after a meal]: 312 mg/d",
+        "Postprandial Glucose (Glucose Post Prandial) [blood sugar measured after a meal]: 158 mg/d"
+      ]
+    },
+    {
+      "id": "H017",
+      "question": "liver enzyme SGOT is high or ok?",
+      "rank": 4,
+      "top3": [
+        "ALT [liver enzyme; high levels can mean liver damage] trend: only one result so far, 62 U/",
+        "AST [liver enzyme; high levels can mean liver or muscle damage] trend: only one result so ",
+        "ALT (Alanine Aminotransferase (ALT)) [liver enzyme; high levels can mean liver damage]: 62"
+      ]
+    },
+    {
+      "id": "H034",
+      "question": "did my triglycerides come down compared to the previous report?",
+      "rank": 9,
+      "top3": [
+        "Triglycerides [a type of fat in the blood] trend, change over time across 4 reports and 32",
+        "Total Cholesterol [total fat-like substance in the blood] trend, change over time across 4",
+        "LDL Cholesterol [the 'bad' cholesterol that can build up in arteries] trend, change over t"
+      ]
+    },
+    {
+      "id": "H051",
+      "question": "hb trend",
+      "rank": 8,
+      "top3": [
+        "Hematocrit [share of the blood made up of red blood cells] trend, change over time across ",
+        "Triglycerides [a type of fat in the blood] trend, change over time across 2 reports and 10",
+        "HDL Cholesterol [the 'good' cholesterol that removes other cholesterol] trend, change over"
+      ]
+    }
+  ]
+}

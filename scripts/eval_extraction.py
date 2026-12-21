@@ -18,7 +18,7 @@ Verification quality (the safety net):
   false alarms         correct values marked verified=False (lower = less noise)
 
 LLM outputs are cached in eval/results/extraction_cache.json.
-Run: python scripts/eval_extraction.py [--variant pdf|scan|both] [--limit N]
+Run: python scripts/eval_extraction.py [--variant pdf|scan|both] [--limit N] [--fresh-photos]
 """
 from __future__ import annotations
 
@@ -76,6 +76,20 @@ def extract(path, variant: str, cache: ec.LLMCache) -> tuple[ReportData, float]:
         cache.put(key, json.loads(report.model_dump_json()))
         time.sleep(2)
     return flag_report(verify_report(report, ocr.text)), ocr.confidence
+
+
+def make_fresh_photos(gt: list[dict]) -> None:
+    """The OCR clean-up was tuned on the dataset's own scans. This makes a second set
+    with different tilt, blur, noise and lighting, for an untuned measurement."""
+    from scripts.generate_eval_dataset import render_scan
+    folder = ec.RESULTS / "fresh_photos"
+    folder.mkdir(exist_ok=True)
+    for i, r in enumerate(gt):
+        path = folder / f"{r['report_id']}.jpg"
+        if not path.exists():
+            render_scan(ec.DATASET / r["files"]["pdf"], path, 9000 + i,
+                        get_settings().poppler_path or None)
+        r["files"]["fresh"] = str(path)      # absolute path, so DATASET / path == path
 
 
 def score(gt: dict, pred: ReportData) -> dict:
@@ -136,10 +150,15 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--variant", choices=["pdf", "scan", "both"], default="both")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--fresh-photos", action="store_true",
+                        help="re-degrade every PDF with new random seeds (photos never used for tuning)")
     args = parser.parse_args()
 
     gt = ec.load_ground_truth()[: args.limit or None]
     variants = ["pdf", "scan"] if args.variant == "both" else [args.variant]
+    if args.fresh_photos:
+        variants = ["fresh"]
+        make_fresh_photos(gt)
     cache = ec.LLMCache("extraction")
     results, details = {}, {}
 
@@ -157,7 +176,7 @@ def main() -> None:
                 print(f"  {i}/{len(gt)}")
         results[v] = aggregate(scores, confs)
 
-    path = ec.save_results("extraction", {"model": get_settings().llm_model,
+    path = ec.save_results("extraction_fresh_photos" if args.fresh_photos else "extraction", {"model": get_settings().llm_model,
                                           "results": results, "errors": details})
     print(f"\n{'metric':<40}" + "".join(f"{v:>12}" for v in variants))
     for metric in results[variants[0]]:
