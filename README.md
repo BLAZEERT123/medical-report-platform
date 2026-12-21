@@ -17,7 +17,7 @@ Measured on 30 synthetic lab reports (6 fictional patients, 3 lab layouts, 197 v
 | Lab values read correctly, digital PDFs | **197 / 197** |
 | Lab values read correctly, noisy photos not used for tuning | **194 / 197 (98.5%)** |
 | Right evidence in the top 3, 60 blind questions | **93.3%** |
-| Unanswerable questions refused, 20 blind questions | **95%** |
+| Unanswerable questions refused, 20 blind questions, two runs | **19 and 20 of 20** |
 | Correct value quoted, 60 blind questions | **86.7%** |
 | Citations to evidence that was never retrieved | **0** |
 
@@ -112,6 +112,7 @@ Saved results are in [eval/results](eval/results), and the dataset is described 
 - The reports are synthetic. Accuracy on real reports has not been measured.
 - "2 months back" can return a real result from the wrong date. "Last month" and "March 2026" work.
 - Very short or Hinglish questions are sometimes refused.
+- The same report uploaded as both a PDF and a photo counts twice, because duplicates are detected by file.
 - If OCR itself misreads a digit, verification can't catch it, because it compares against the OCR text.
 - This is a local demo with no login. Report text is sent to the LLM provider, so don't upload real medical data unless you're comfortable with that.
 - It explains reports and does not give medical advice.
