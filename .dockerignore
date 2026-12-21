@@ -1,0 +1,10 @@
+venv
+.git
+.env
+data
+eval
+docs
+tests
+frontend-web
+**/__pycache__
+.pytest_cache
