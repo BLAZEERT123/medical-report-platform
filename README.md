@@ -10,9 +10,13 @@ It exists to help patients quickly understand their medical reports, translating
 ![Platform Overview](frontend-web/src/assets/hero.png)
 *(A quick look at the MedIntel platform)*
 
-> **Note:** For a complete visual experience, you can add more screenshots of the Q&A interface and the Longitudinal Trends dashboard here.
+![Upload Screen](frontend-web/src/assets/upload-screen.png)
+*(Upload your medical reports for analysis)*
 
+![Q&A Interface](frontend-web/src/assets/qa-screen.png)
+*(Ask questions and see the exact sources retrieved by the system)*
 ## Table of Contents
+- [Evaluation & Metrics](#evaluation--metrics)
 - [Features](#features)
 - [Architecture](#architecture)
 - [Installation](#installation)
@@ -21,6 +25,55 @@ It exists to help patients quickly understand their medical reports, translating
 - [Tests](#tests)
 - [License](#license)
 - [Acknowledgments](#acknowledgments)
+
+## Evaluation & Metrics
+
+Four defensible, interview-ready numbers — each derived from code you can run:
+
+| # | Metric | Result | How to reproduce |
+|---|--------|--------|-----------------|
+| 1 | **Clinical flagging accuracy** | **100%** (90/90 test cases) | `pytest tests/test_flagging.py -v` |
+| 2 | **OCR field-extraction accuracy** | **100%** (24/24 field checks across 3 reports, measured) | `python scripts/eval_extraction.py` |
+| 3 | **Retrieval Precision@5** | **76%** on 15 realistic clinical Q&A queries (measured) | `python scripts/eval_retrieval.py` |
+| 4 | **Vector-search latency (p50 / p95)** | **p50=16ms / p95=18ms** per store (measured, 20 queries) | `python scripts/eval_latency.py` |
+
+### Resume Bullets
+
+```
+• 100% rule-based flagging accuracy across 90 test cases covering 8 biomarkers
+  (Hemoglobin, HbA1c, Glucose, Potassium, Sodium, Creatinine, Platelets, WBC)
+  -- verified: pytest tests/test_flagging.py → 90/90 passed
+
+• 100% field-extraction accuracy across 3 synthetic lab reports (24/24 checks),
+  fields: patient, date, report type, lab name, doctor + 3 key test values each
+  -- verified: python scripts/eval_extraction.py -> 24/24 correct
+
+• 76% Precision@5 on 15 realistic clinical Q&A queries across a hybrid RAG
+  system (personal report store + MedlinePlus/WHO reference corpus)
+  -- verified: python scripts/eval_retrieval.py → 76.0% measured
+
+• Median vector-search latency 16ms (p95 18ms) per store across 20 queries,
+  instrumented via @timed decorator on all hot paths
+  -- verified: python scripts/eval_latency.py → p50=16ms, p95=18ms
+```
+
+### Running the Evals
+
+```bash
+# Metric 1 — Flagging accuracy (pure Python, no API key needed)
+pytest tests/test_flagging.py -v
+
+# Metric 2 — OCR field-extraction accuracy (requires LLM API key + synthetic PDFs)
+python scripts/generate_sample_reports.py   # one-time setup
+python scripts/eval_extraction.py
+
+# Metric 3 — Retrieval Precision@5 (requires indexed ChromaDB stores)
+python scripts/index_reference_corpus.py    # one-time setup
+python scripts/eval_retrieval.py
+
+# Metric 4 — Latency benchmark (offline, no LLM calls)
+python scripts/eval_latency.py
+```
 
 ## Features
 
@@ -129,11 +182,15 @@ Open the frontend URL in your browser, upload a PDF/Image of a medical report, a
 
 ## Tests
 
-To run the unit tests for the rule-based flagging logic:
+The rule-based flagging suite covers **90 parametrised test cases** across 8 biomarkers and prints a live accuracy summary at the end of every run:
+
 ```bash
-# From project root
+# From project root (venv active)
 pytest tests/test_flagging.py -v
+# ====================== Flagging accuracy: 90/90 = 100.0% ======================
 ```
+
+For the full evaluation suite (OCR extraction, retrieval precision, latency), see the [Evaluation & Metrics](#evaluation--metrics) section above.
 
 ## Contributing
 We welcome contributions! Feel free to open issues or submit pull requests for enhancements, bug fixes, or new features.

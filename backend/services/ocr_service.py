@@ -15,6 +15,7 @@ from PIL import Image
 
 from backend.config import get_settings
 from backend.models.report import OCRResult
+from backend.utils.timing import timed
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +60,7 @@ def _ocr_image(img: Image.Image) -> tuple[str, float]:
     return text.strip(), confidence
 
 
+@timed("ocr_extraction")
 def extract_text_from_file(
     file_bytes: bytes,
     filename: str,

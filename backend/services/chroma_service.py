@@ -13,6 +13,8 @@ from chromadb.config import Settings as ChromaSettings
 from backend.config import get_settings
 from backend.models.report import ReportData, RetrievedChunk
 from backend.services.llm_factory import get_embeddings
+from backend.utils.timing import timed
+from backend.utils.timing import timed
 logger = logging.getLogger(__name__)
 _client: chromadb.PersistentClient | None = None
 def _get_client() -> chromadb.PersistentClient:
@@ -151,6 +153,8 @@ def _keyword_retrieve(collection, query: str, k: int, source_type: str) -> List[
     return chunks
 
 
+@timed("vector_search_reports")
+@timed("vector_search_reports")
 def retrieve_from_reports(query: str, top_k: int | None = None) -> List[RetrievedChunk]:
     """Retrieve top-k chunks from Store A (user's reports)."""
     settings = get_settings()
@@ -209,6 +213,8 @@ def index_reference_article(
     collection.upsert(ids=ids, embeddings=embeddings, documents=chunks, metadatas=metadatas)
     logger.info("Indexed %d chunks for reference article '%s'", len(chunks), title)
     return len(chunks)
+@timed("vector_search_reference")
+@timed("vector_search_reference")
 def retrieve_from_reference(query: str, top_k: int | None = None) -> List[RetrievedChunk]:
     """Retrieve top-k chunks from Store B (reference corpus)."""
     settings = get_settings()

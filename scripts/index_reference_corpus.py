@@ -61,7 +61,7 @@ MEDLINEPLUS_ARTICLES = [
     },
     {
         "id": "ldl",
-        "url": "https://medlineplus.gov/lab-tests/ldl-cholesterol/",
+        "url": "https://medlineplus.gov/ldlcholesterol.html",
         "title": "LDL (Bad) Cholesterol",
     },
     {

@@ -220,4 +220,4 @@ if __name__ == "__main__":
     generate_cbc_report_1()
     generate_metabolic_report()
     generate_lipid_report()
-    print(f"\n✅ All synthetic reports generated in: {OUTPUT_DIR}")
+    print(f"\nAll synthetic reports generated in: {OUTPUT_DIR}")

@@ -201,3 +201,118 @@ def get_patient_trends(patient_name: str) -> dict:
         "patient": patient_name,
         "trends": trends
     }
+
+
+def get_metrics() -> dict:
+    """
+    Compute platform-wide analytics from SQLite for the /reports/metrics endpoint.
+
+    Returns
+    -------
+    {
+        total_reports        : int,
+        total_patients       : int,
+        total_tests          : int,
+        status_breakdown     : {NORMAL:n, BORDERLINE:n, ABNORMAL:n, CRITICAL:n, UNKNOWN:n},
+        report_type_breakdown: {CBC:n, ...},
+        critical_rate_pct    : float,   # % of tests flagged CRITICAL
+        abnormal_rate_pct    : float,   # % of tests flagged ABNORMAL or CRITICAL
+        top_flagged_tests    : [{"test_name": str, "count": int}, ...],  # top-10
+        recent_uploads       : [{"id":int,"patient":str,"report_date":str,"report_type":str,"uploaded_at":str}, ...],
+        reports_by_date      : [{"date":str,"count":int}, ...],          # last 30 days
+    }
+    """
+    from collections import Counter
+    from sqlalchemy import func, text as sa_text
+
+    engine = get_engine()
+
+    with engine.connect() as conn:
+        # ── Totals ────────────────────────────────────────────────────────────
+        total_reports = conn.execute(
+            select(func.count()).select_from(reports_table)
+        ).scalar() or 0
+
+        total_patients = conn.execute(
+            select(func.count(reports_table.c.patient.distinct()))
+        ).scalar() or 0
+
+        total_tests = conn.execute(
+            select(func.count()).select_from(test_results_table)
+        ).scalar() or 0
+
+        # ── Status breakdown ─────────────────────────────────────────────────
+        status_rows = conn.execute(
+            select(test_results_table.c.status, func.count().label("cnt"))
+            .group_by(test_results_table.c.status)
+        ).fetchall()
+        status_breakdown: dict[str, int] = {
+            "NORMAL": 0, "BORDERLINE": 0, "ABNORMAL": 0, "CRITICAL": 0, "UNKNOWN": 0
+        }
+        for row in status_rows:
+            if row.status in status_breakdown:
+                status_breakdown[row.status] = row.cnt
+
+        # ── Report type breakdown ────────────────────────────────────────────
+        type_rows = conn.execute(
+            select(reports_table.c.report_type, func.count().label("cnt"))
+            .group_by(reports_table.c.report_type)
+            .order_by(func.count().desc())
+        ).fetchall()
+        report_type_breakdown = {r.report_type: r.cnt for r in type_rows}
+
+        # ── Top flagged biomarkers (non-NORMAL, non-UNKNOWN) ─────────────────
+        flagged_rows = conn.execute(
+            select(test_results_table.c.test_name, func.count().label("cnt"))
+            .where(test_results_table.c.status.in_(["ABNORMAL", "CRITICAL", "BORDERLINE"]))
+            .group_by(test_results_table.c.test_name)
+            .order_by(func.count().desc())
+            .limit(10)
+        ).fetchall()
+        top_flagged_tests = [{"test_name": r.test_name, "count": r.cnt} for r in flagged_rows]
+
+        # ── Recent uploads (last 5) ───────────────────────────────────────────
+        recent_rows = conn.execute(
+            select(
+                reports_table.c.id,
+                reports_table.c.patient,
+                reports_table.c.report_date,
+                reports_table.c.report_type,
+                reports_table.c.uploaded_at,
+            ).order_by(reports_table.c.uploaded_at.desc()).limit(5)
+        ).fetchall()
+        recent_uploads = [dict(r._mapping) for r in recent_rows]
+
+        # ── Reports by date (last 30 calendar days) ───────────────────────────
+        # SQLite: substr(uploaded_at, 1, 10) gives YYYY-MM-DD
+        date_rows = conn.execute(
+            sa_text(
+                "SELECT substr(uploaded_at,1,10) AS day, COUNT(*) AS cnt "
+                "FROM reports "
+                "WHERE uploaded_at >= date('now', '-30 days') "
+                "GROUP BY day ORDER BY day"
+            )
+        ).fetchall()
+        reports_by_date = [{"date": r.day, "count": r.cnt} for r in date_rows]
+
+    # ── Derived rates ─────────────────────────────────────────────────────────
+    critical_rate_pct = 0.0
+    abnormal_rate_pct = 0.0
+    if total_tests > 0:
+        critical_rate_pct = round(status_breakdown["CRITICAL"] / total_tests * 100, 1)
+        abnormal_rate_pct = round(
+            (status_breakdown["ABNORMAL"] + status_breakdown["CRITICAL"]) / total_tests * 100, 1
+        )
+
+    return {
+        "total_reports": total_reports,
+        "total_patients": total_patients,
+        "total_tests": total_tests,
+        "status_breakdown": status_breakdown,
+        "report_type_breakdown": report_type_breakdown,
+        "critical_rate_pct": critical_rate_pct,
+        "abnormal_rate_pct": abnormal_rate_pct,
+        "top_flagged_tests": top_flagged_tests,
+        "recent_uploads": recent_uploads,
+        "reports_by_date": reports_by_date,
+    }

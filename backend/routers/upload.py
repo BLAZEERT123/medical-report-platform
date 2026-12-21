@@ -24,6 +24,8 @@ from backend.services import (
     store_service,
     summary_service,
 )
+from backend.utils.timing import collector as timing_collector
+
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -126,6 +128,27 @@ async def get_unique_patients():
 async def get_patient_trends(patient_name: str):
     """Get time-series trends for all tests of a specific patient."""
     return store_service.get_patient_trends(patient_name)
+
+
+@router.get("/metrics", response_model=dict, tags=["metrics"])
+async def get_platform_metrics():
+    """
+    Return real analytics computed from SQLite:
+    total reports / patients / tests, status breakdown, report-type breakdown,
+    critical & abnormal rates, top flagged biomarkers, recent uploads,
+    and daily upload counts for the last 30 days.
+    """
+    return store_service.get_metrics()
+
+
+@router.get("/latency", response_model=dict, tags=["metrics"])
+async def get_latency_stats():
+    """
+    Return p50 / p95 / mean / min / max latency (ms) for each instrumented
+    hot path (vector_search_reports, vector_search_reference, ocr_extraction).
+    Resets to zero on server restart — samples accumulate at runtime.
+    """
+    return timing_collector.get_stats()
 
 
 @router.get("/{report_id}", response_model=ReportData)
