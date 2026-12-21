@@ -20,13 +20,15 @@ from backend.services.llm_factory import get_llm
 logger = logging.getLogger(__name__)
 
 
+MAX_CHARS = 15000   # ~4k tokens: enough for a multi-page report, cheap for the LLM
+
 _SYSTEM_PROMPT = """\
 You are a medical data extraction assistant. Read the raw OCR text from a medical
 report and return a SINGLE valid JSON object with EXACTLY this structure:
 
 {{
   "patient": "<patient full name or 'Unknown'>",
-  "report_date": "<YYYY-MM-DD or today's date>",
+  "report_date": "<YYYY-MM-DD as printed on the report, or null if no date is printed>",
   "report_type": "<one of: CBC, METABOLIC_PANEL, LIPID_PANEL, THYROID, LIVER_FUNCTION, KIDNEY_FUNCTION, DIABETES, PRESCRIPTION, DISCHARGE_SUMMARY, OTHER>",
   "lab_name": "<lab name or 'Unknown'>",
   "doctor": "<doctor name or 'Unknown'>",
@@ -164,7 +166,7 @@ def _repair_json(raw: str) -> dict:
 
         return {
             "patient": patient.group(1) if patient else "Unknown",
-            "report_date": report_date.group(1) if report_date else "2000-01-01",
+            "report_date": report_date.group(1) if report_date else None,
             "report_type": report_type.group(1) if report_type else "OTHER",
             "lab_name": lab_name.group(1) if lab_name else "Unknown",
             "doctor": doctor.group(1) if doctor else "Unknown",
@@ -185,12 +187,11 @@ def extract_structured_data(ocr_text: str) -> ReportData:
     Falls back to a retry prompt if the first attempt returns empty/invalid tests.
     Raises ValueError if parsing ultimately fails.
     """
-    # Clear cached LLM instance so updated max_tokens setting is picked up
-    get_llm.cache_clear()
     llm = get_llm()
 
-    # Limit OCR to 6000 chars — keeps prompt+response well within 8192 token budget
-    ocr_excerpt = ocr_text[:6000]
+    ocr_excerpt = ocr_text[:MAX_CHARS]
+    if len(ocr_text) > MAX_CHARS:
+        logger.warning("Report text truncated from %d to %d characters", len(ocr_text), MAX_CHARS)
 
     # ── Attempt 1 ────────────────────────────────────────────────────────────
     prompt = ChatPromptTemplate.from_messages([
@@ -219,7 +220,7 @@ def extract_structured_data(ocr_text: str) -> ReportData:
             if data2["tests"]:
                 data = data2
             else:
-                logger.error("Retry also returned no valid tests. OCR text:\n%s", ocr_text[:2000])
+                logger.error("Retry also returned no valid tests (%d chars of text)", len(ocr_text))
 
         result = ReportData(**data)
         logger.info(

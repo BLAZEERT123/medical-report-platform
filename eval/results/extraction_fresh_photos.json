@@ -1,0 +1,58 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "results": {
+    "fresh": {
+      "reports": 30,
+      "gt_tests": 197,
+      "test_recall": 0.99,
+      "value_accuracy": 0.995,
+      "end_to_end_value_accuracy": 0.985,
+      "unit_accuracy": 0.938,
+      "range_accuracy": 0.985,
+      "extra_tests": 2,
+      "date_accuracy": 1.0,
+      "type_accuracy": 0.9,
+      "wrong_values": 1,
+      "wrong_values_caught_by_verification": 0.0,
+      "correct_values_flagged_unverified": 0.01,
+      "mean_ocr_confidence": 91.1
+    }
+  },
+  "errors": {
+    "P1_R1:fresh": [],
+    "P1_R2:fresh": [],
+    "P1_R3:fresh": [],
+    "P1_R4:fresh": [],
+    "P1_R5:fresh": [],
+    "P2_R1:fresh": [
+      "Glucose, Fasting: got 412, expected 112 (verified=True)",
+      "missing HbA1c"
+    ],
+    "P2_R2:fresh": [],
+    "P2_R3:fresh": [],
+    "P2_R4:fresh": [],
+    "P2_R5:fresh": [],
+    "P3_R1:fresh": [],
+    "P3_R2:fresh": [],
+    "P3_R3:fresh": [],
+    "P3_R4:fresh": [
+      "missing Total Cholesterol"
+    ],
+    "P3_R5:fresh": [],
+    "P4_R1:fresh": [],
+    "P4_R2:fresh": [],
+    "P4_R3:fresh": [],
+    "P4_R4:fresh": [],
+    "P4_R5:fresh": [],
+    "P5_R1:fresh": [],
+    "P5_R2:fresh": [],
+    "P5_R3:fresh": [],
+    "P5_R4:fresh": [],
+    "P5_R5:fresh": [],
+    "P6_R1:fresh": [],
+    "P6_R2:fresh": [],
+    "P6_R3:fresh": [],
+    "P6_R4:fresh": [],
+    "P6_R5:fresh": []
+  }
+}

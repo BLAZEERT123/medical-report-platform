@@ -45,13 +45,21 @@ class TestResult(BaseModel):
         default=TestStatus.UNKNOWN,
         description="Flagging status — do NOT set this; it is determined by rule-based logic",
     )
+    # Filled in by Python after extraction (never by the LLM)
+    canonical_name: Optional[str] = None   # e.g. "Hb" -> "Hemoglobin"
+    value_std: Optional[float] = None      # value converted to the standard unit
+    unit_std: Optional[str] = None
+    verified: Optional[bool] = None        # value found in the source text? (see verification)
+    unit_verified: Optional[bool] = None   # unit found next to it?
+    range_verified: Optional[bool] = None  # reference range found next to it?
 
 
 class ReportData(BaseModel):
     """Top-level structured representation of an uploaded medical report."""
 
     patient: str = Field(description="Patient full name as it appears on the report")
-    report_date: str = Field(description="Report date in YYYY-MM-DD format")
+    report_date: Optional[str] = Field(default=None,
+                                       description="Report date in YYYY-MM-DD format, or null")
     report_type: ReportType = Field(
         description="Type of medical report (CBC, METABOLIC_PANEL, etc.)"
     )
@@ -63,19 +71,23 @@ class ReportData(BaseModel):
     )
     tests: List[TestResult] = Field(description="List of all test results found in the report")
 
-    @field_validator("report_date")
+    @field_validator("report_date", mode="before")
     @classmethod
-    def validate_date_format(cls, v: str) -> str:
-        if not re.match(r"^\d{4}-\d{2}-\d{2}$", v):
-            # Attempt to coerce common formats
-            import datetime
-            for fmt in ("%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%B %d, %Y", "%b %d, %Y"):
-                try:
-                    return datetime.datetime.strptime(v, fmt).strftime("%Y-%m-%d")
-                except ValueError:
-                    continue
-            # If all else fails, return as-is (LLM already gave us something)
-        return v
+    def validate_date_format(cls, v) -> Optional[str]:
+        """Return a real YYYY-MM-DD date or None — never an unparseable string,
+        because 'latest report' logic compares dates."""
+        import datetime
+        if not v or not isinstance(v, str):
+            return None
+        v = v.strip()
+        # Indian reports write day first, so 05/03/2026 is 5 March.
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d-%b-%Y", "%d %b %Y",
+                    "%d %B %Y", "%B %d, %Y", "%b %d, %Y"):
+            try:
+                return datetime.datetime.strptime(v, fmt).strftime("%Y-%m-%d")
+            except ValueError:
+                continue
+        return None
 
 
 # ──────────────────────────────────────────────
@@ -91,6 +103,8 @@ class OCRResult(BaseModel):
 
 class ParsedReportResponse(BaseModel):
     report_id: int
+    patient_id: int
+    name_mismatch: bool = False  # name printed on the report differs from the chosen profile
     ocr: OCRResult
     structured: ReportData
     summary: str           # LLM-generated plain-language summary
@@ -99,16 +113,18 @@ class ParsedReportResponse(BaseModel):
 
 
 class RetrievedChunk(BaseModel):
+    id: str                # evidence id shown to the LLM: "R1".. (report) / "S1".. (reference)
     source_type: str       # "report" | "reference"
-    source_name: str       # e.g., "Your CBC report (2024-01-15)" or "MedlinePlus: Anemia"
+    source_name: str       # e.g. "Your CBC report (2024-01-15)" or "MedlinePlus: Anemia"
     source_url: Optional[str] = None
     snippet: str
-    score: float           # similarity score (0–1)
+    score: float           # cosine similarity to the question
     metadata: dict = {}
 
 
 class SourceCitation(BaseModel):
-    """A structured source citation included with the answer."""
+    """An evidence chunk the answer actually cited (verified in code)."""
+    id: str
     title: str
     url: Optional[str] = None
     snippet: str
@@ -118,12 +134,14 @@ class SourceCitation(BaseModel):
 
 class QAResponse(BaseModel):
     question: str
-    rewritten_query: Optional[str] = None  # set when query was rewritten for retrieval
-    report_chunks: List[RetrievedChunk]    # from Store A
-    reference_chunks: List[RetrievedChunk] # from Store B
+    rewritten_query: Optional[str] = None  # standalone version of a follow-up question
+    report_chunks: List[RetrievedChunk]    # Store A evidence
+    reference_chunks: List[RetrievedChunk] # Store B evidence
     answer: str
-    refused: bool = False   # True if no relevant context found
-    # ── New fields (inspired by Ratnesh-181998/Medical-RAG-Chatbot) ──
-    source_citations: List[SourceCitation] = []  # structured citations for UI display
-    confidence: str = "Medium"                   # "High" | "Medium" | "Low"
-    latency_ms: Optional[int] = None             # end-to-end answer latency in ms
+    refused: bool = False                  # True when the system declined to answer
+    grounded: bool = False                 # answered AND cited at least one valid evidence id
+    source_citations: List[SourceCitation] = []
+    invalid_citations: List[str] = []      # ids the LLM cited that were never retrieved
+    unsupported_numbers: List[float] = []  # numbers in the answer missing from cited evidence
+    top_similarity: float = 0.0            # best evidence similarity (input to the gate)
+    latency_ms: Optional[int] = None

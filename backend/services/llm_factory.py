@@ -15,6 +15,8 @@ from backend.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+LLM_TIMEOUT_S = 30   # normal calls take 2-10 s; without a limit an outage hangs forever
+
 
 # ── Custom REST-based Gemini Embeddings ───────────────────────────────────────
 # LangChain's GoogleGenerativeAIEmbeddings uses gRPC which can be blocked.
@@ -26,10 +28,8 @@ class GeminiRestEmbeddings(Embeddings):
     def __init__(self, api_key: str, model: str = "text-embedding-004"):
         self.api_key = api_key
         self.model = model
-        self.url = (
-            f"https://generativelanguage.googleapis.com/v1"
-            f"/models/{model}:embedContent?key={api_key}"
-        )
+        # Key goes in a header, not the URL, so it never shows up in logs
+        self.url = f"https://generativelanguage.googleapis.com/v1/models/{model}:embedContent"
 
     def _embed_one(self, text: str, retries: int = 4) -> list:
         """Embed one text chunk, with exponential backoff retry on 5xx errors."""
@@ -38,6 +38,7 @@ class GeminiRestEmbeddings(Embeddings):
                 resp = _requests.post(
                     self.url,
                     json={"content": {"parts": [{"text": text[:8000]}]}},
+                    headers={"x-goog-api-key": self.api_key},
                     timeout=60,
                 )
                 if resp.ok:
@@ -80,7 +81,14 @@ class GeminiRestEmbeddings(Embeddings):
 
 @lru_cache(maxsize=1)
 def get_llm():
-    """Return a cached LangChain chat model based on configured provider."""
+    """The configured chat model. A call that times out is retried once, because
+    provider hangs are usually short."""
+    return _build_llm().with_retry(
+        retry_if_exception_type=(_requests.exceptions.Timeout, _requests.exceptions.ConnectionError),
+        stop_after_attempt=2)
+
+
+def _build_llm():
     settings = get_settings()
 
     if settings.llm_provider == "gemini":
@@ -91,14 +99,17 @@ def get_llm():
             temperature=0.2,
             max_output_tokens=8192,   # increased from 2048 — long reports need more tokens
             max_retries=1,
+            timeout=LLM_TIMEOUT_S,
+            transport="rest",    # plain HTTPS; gRPC calls hung intermittently in testing
         )
     elif settings.llm_provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
         return ChatAnthropic(
-            model="claude-haiku-20240307",
+            model=settings.llm_model,
             anthropic_api_key=settings.anthropic_api_key,
             temperature=0.2,
             max_tokens=4096,
+            timeout=LLM_TIMEOUT_S,
         )
     else:
         from langchain_openai import ChatOpenAI
@@ -107,6 +118,7 @@ def get_llm():
             openai_api_key=settings.openai_api_key,
             temperature=0.2,
             max_tokens=4096,
+            timeout=LLM_TIMEOUT_S,
         )
 
 

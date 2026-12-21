@@ -1,45 +1,54 @@
-import React, { useState, useRef } from 'react';
-import { Upload, FileText, AlertTriangle, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useRef, useEffect } from 'react';
+import { Upload, FileText, AlertTriangle, AlertCircle, CheckCircle2, Info, Loader2 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { BACKEND_URL, api } from '../api';
+import { formatValue } from '../format';
+import StatusBadge from './StatusBadge';
 
-export default function UploadTab({ backendUrl, uploadedReport, setUploadedReport, onAnalyzeComplete }) {
+const UNVERIFIED_NOTE = 'This value could not be found in the report text — please check it against your report.';
+
+export default function UploadTab({ patient, lastUpload, setLastUpload, onUploaded }) {
   const [file, setFile] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState(null);
+  const [reports, setReports] = useState([]);
   const fileInputRef = useRef(null);
 
-  const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
-      setError(null);
-    }
+  // Reports already on file for this patient.
+  useEffect(() => {
+    api(`/patients/${patient.id}/reports`).then(setReports).catch(() => setReports([]));
+  }, [patient.id, lastUpload]);
+
+  const chooseFile = (f) => {
+    if (!f) return;
+    setFile(f);
+    setError(null);
   };
 
   const handleAnalyze = async () => {
     if (!file) return;
     setIsAnalyzing(true);
     setError(null);
-    
+
     const formData = new FormData();
+    formData.append('patient_id', patient.id);
     formData.append('file', file);
 
     try {
-      const response = await fetch(`${backendUrl}/reports/upload`, {
-        method: 'POST',
-        body: formData,
-      });
-      
-      if (!response.ok) {
-        throw new Error('Analysis failed');
-      }
-      
-      const data = await response.json();
-      setUploadedReport(data);
-      onAnalyzeComplete();
+      const data = await api('/reports/upload', { method: 'POST', body: formData });
+      setLastUpload(data);
+      setFile(null);
+      onUploaded();
     } catch (err) {
-      setError(err.message || 'Something went wrong');
+      if (err.status === 409) {
+        setError(`This file was already uploaded for ${patient.name} (report #${err.detail?.report_id}). Nothing was changed.`);
+      } else if (err.status === undefined) {
+        setError(`Could not reach the backend at ${BACKEND_URL}. Is it running?`);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setIsAnalyzing(false);
     }
@@ -48,199 +57,174 @@ export default function UploadTab({ backendUrl, uploadedReport, setUploadedRepor
   return (
     <div>
       <div className="glass-card" style={{ padding: '2rem', marginBottom: '2rem' }}>
-        <h2 style={{ marginBottom: '1.5rem', fontSize: '1.5rem' }}>Upload Report</h2>
-        
+        <h2 style={{ marginBottom: '0.25rem', fontSize: '1.5rem' }}>Upload Report</h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
+          Uploading for <strong style={{ color: 'var(--text-main)' }}>{patient.name}</strong>
+        </p>
+
         <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start' }}>
-          <div 
-            style={{ 
-              flex: 1, 
-              border: `2px dashed ${file ? 'var(--primary)' : 'var(--border)'}`, 
-              borderRadius: '16px', 
-              padding: '2rem', 
-              textAlign: 'center',
-              background: file ? 'var(--primary-bg)' : 'rgba(0,0,0,0.2)',
-              cursor: 'pointer',
-              transition: 'all 0.3s'
-            }}
+          <div
+            className={`dropzone ${file ? 'has-file' : ''}`}
             onClick={() => fileInputRef.current.click()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); chooseFile(e.dataTransfer.files[0]); }}
           >
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              onChange={handleFileChange} 
-              style={{ display: 'none' }} 
-              accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp" 
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={(e) => {
+                chooseFile(e.target.files[0]);
+                e.target.value = '';   // so choosing the same file again still fires onChange
+              }}
+              style={{ display: 'none' }}
+              accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp"
             />
-            
             {file ? (
-              <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
+              <>
                 <FileText size={48} color="var(--primary)" style={{ margin: '0 auto 1rem' }} />
-                <p style={{ fontWeight: 600, color: 'var(--text-main)' }}>{file.name}</p>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{(file.size / 1024).toFixed(1)} KB</p>
-              </motion.div>
+                <p style={{ fontWeight: 600 }}>{file.name}</p>
+                <p className="muted-small">{(file.size / 1024).toFixed(1)} KB</p>
+              </>
             ) : (
-              <div>
+              <>
                 <Upload size={48} color="var(--text-muted)" style={{ margin: '0 auto 1rem' }} />
-                <p style={{ color: 'var(--text-main)', marginBottom: '0.5rem', fontWeight: 500 }}>Click to browse or drag and drop</p>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Supports: PDF, PNG, JPG, JPEG, TIFF</p>
-              </div>
+                <p style={{ marginBottom: '0.5rem', fontWeight: 500 }}>Click to browse or drag and drop</p>
+                <p className="muted-small">PDF, PNG, JPG, TIFF, BMP — up to 15 MB</p>
+              </>
             )}
           </div>
-          
+
           <div style={{ width: '250px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <button 
-              className="btn-primary" 
-              style={{ width: '100%', padding: '1rem' }}
-              onClick={handleAnalyze}
-              disabled={!file || isAnalyzing}
-            >
-              {isAnalyzing ? (
-                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: "linear" }}>
-                  <Upload size={20} />
-                </motion.div>
-              ) : (
-                <><FileText size={20} /> Analyze Report</>
-              )}
+            <button className="btn-primary" style={{ width: '100%', padding: '1rem' }} onClick={handleAnalyze} disabled={!file || isAnalyzing}>
+              {isAnalyzing ? <><Loader2 size={20} className="spin" /> Analyzing…</> : <><FileText size={20} /> Analyze Report</>}
             </button>
-            
+
             {error && (
-              <div style={{ padding: '1rem', background: 'var(--status-abnormal-bg)', color: 'var(--status-abnormal)', borderRadius: '12px', fontSize: '0.85rem', display: 'flex', gap: '8px' }}>
-                <AlertCircle size={16} /> {error}
+              <div className="banner banner-error">
+                <AlertCircle size={16} style={{ flexShrink: 0 }} /> <span>{error}</span>
               </div>
             )}
           </div>
         </div>
+
+        {reports.length > 0 && (
+          <div style={{ marginTop: '1.5rem' }}>
+            <h4 className="sidebar-label">Reports on file ({reports.length})</h4>
+            <ul className="report-list">
+              {reports.map((r) => (
+                <li key={r.id}>
+                  <span>#{r.id}</span> {r.report_date || 'no date'} · {r.report_type}{r.lab_name ? ` · ${r.lab_name}` : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
-      {/* Results Section */}
-      <AnimatePresence>
-        {uploadedReport && (
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-card" 
-            style={{ padding: '2rem' }}
-          >
-            <ReportResults report={uploadedReport} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {lastUpload && (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card" style={{ padding: '2rem' }}>
+          <ReportResults report={lastUpload} profileName={patient.name} />
+        </motion.div>
+      )}
     </div>
   );
 }
 
-function ReportResults({ report }) {
-  const structured = report.structured || report.structured_report;
-  const ocr = report.ocr || {};
-
-  if (!structured) {
-    return <div style={{ color: 'var(--status-abnormal)' }}>Incomplete report data</div>;
-  }
-
-  const getStatusColor = (status) => {
-    switch(status) {
-      case 'NORMAL': return 'var(--status-normal)';
-      case 'BORDERLINE': return 'var(--status-borderline)';
-      case 'ABNORMAL': return 'var(--status-abnormal)';
-      case 'CRITICAL': return 'var(--status-critical)';
-      default: return 'var(--text-muted)';
-    }
-  };
-
-  const getStatusBg = (status) => {
-    switch(status) {
-      case 'NORMAL': return 'var(--status-normal-bg)';
-      case 'BORDERLINE': return 'var(--status-borderline-bg)';
-      case 'ABNORMAL': return 'var(--status-abnormal-bg)';
-      case 'CRITICAL': return 'var(--status-critical-bg)';
-      default: return 'rgba(255,255,255,0.05)';
-    }
-  };
+function ReportResults({ report, profileName }) {
+  const { structured } = report;
+  const hasUnverified = structured.tests.some((t) => t.verified === false);
 
   return (
     <div>
-      {/* Urgency Banner */}
       {report.urgency && (
-        <motion.div 
-          initial={{ scale: 0.95 }}
-          animate={{ scale: 1 }}
-          style={{ 
-            background: 'linear-gradient(135deg, rgba(220,38,38,0.2), rgba(185,28,28,0.1))',
-            border: '1.5px solid rgba(239,68,68,0.8)',
-            padding: '1.25rem', borderRadius: '12px', marginBottom: '2rem',
-            display: 'flex', alignItems: 'center', gap: '1rem',
-            boxShadow: '0 4px 20px rgba(239,68,68,0.2)'
-          }}
-        >
-          <AlertTriangle size={32} color="var(--status-critical)" />
+        <div className="banner banner-critical">
+          <AlertTriangle size={32} style={{ flexShrink: 0 }} />
           <div>
-            <h4 style={{ color: 'var(--status-critical)', margin: 0 }}>CRITICAL VALUES DETECTED</h4>
-            <p style={{ margin: '4px 0 0', fontSize: '0.9rem', color: '#fca5a5' }}>Please consult a doctor immediately regarding the critical test results below.</p>
+            <h4 style={{ margin: 0 }}>CRITICAL VALUES DETECTED</h4>
+            <p style={{ margin: '4px 0 0', fontSize: '0.9rem' }}>Please consult a doctor promptly about the critical results below.</p>
           </div>
-        </motion.div>
+        </div>
       )}
 
-      {/* Patient Info */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
-        <div className="glass-card" style={{ padding: '1.25rem' }}>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Patient</p>
-          <p style={{ fontSize: '1.25rem', fontWeight: 600, marginTop: '0.25rem' }}>{structured.patient || 'N/A'}</p>
+      {report.name_mismatch && (
+        <div className="banner banner-warning">
+          <AlertTriangle size={20} style={{ flexShrink: 0 }} />
+          <span>
+            The name printed on this report (<strong>{structured.patient}</strong>) doesn't match the selected
+            profile (<strong>{profileName}</strong>). Make sure you uploaded it to the right patient.
+          </span>
         </div>
-        <div className="glass-card" style={{ padding: '1.25rem' }}>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Date</p>
-          <p style={{ fontSize: '1.25rem', fontWeight: 600, marginTop: '0.25rem' }}>{structured.report_date || 'N/A'}</p>
+      )}
+
+      {report.ocr_warning && (
+        <div className="banner banner-warning">
+          <Info size={20} style={{ flexShrink: 0 }} />
+          <span>
+            Low text-recognition confidence ({report.ocr.confidence.toFixed(0)}%). The scan may be blurry —
+            double-check the values below against the original.
+          </span>
         </div>
-        <div className="glass-card" style={{ padding: '1.25rem' }}>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Type</p>
-          <p style={{ fontSize: '1.25rem', fontWeight: 600, marginTop: '0.25rem' }}>{structured.report_type || 'N/A'}</p>
-        </div>
+      )}
+
+      <div className="info-grid">
+        <InfoCard label="Name on report" value={structured.patient} />
+        <InfoCard label="Date" value={structured.report_date} />
+        <InfoCard label="Type" value={structured.report_type} />
+        <InfoCard label="Lab" value={structured.lab_name} />
       </div>
 
-      {/* AI Explanation */}
-      <div style={{ marginBottom: '2rem' }}>
-        <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <CheckCircle2 size={20} color="var(--primary)" /> Plain-Language Explanation
-        </h3>
-        <div className="glass-card markdown-body" style={{ padding: '1.5rem' }}>
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {report.summary || report.explanation || ''}
-          </ReactMarkdown>
-        </div>
+      <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <CheckCircle2 size={20} color="var(--primary)" /> Plain-Language Explanation
+      </h3>
+      <div className="glass-card markdown-body" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{report.summary}</ReactMarkdown>
       </div>
 
-      {/* Test Table */}
-      <h3 style={{ marginBottom: '1rem' }}>Extracted Tests</h3>
-      <div style={{ borderRadius: '12px', border: '1px solid var(--border)', overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr 1fr', background: 'rgba(255,255,255,0.05)', padding: '12px 16px', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>
-          <div>Test Name</div>
+      <h3 style={{ marginBottom: '1rem' }}>Extracted Tests ({structured.tests.length})</h3>
+      <div className="test-table">
+        <div className="test-row test-header">
+          <div>Test</div>
           <div>Value</div>
           <div>Unit</div>
           <div>Reference Range</div>
           <div>Status</div>
         </div>
-        
-        {structured.tests?.map((t, idx) => (
-          <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1.5fr 1fr', padding: '12px 16px', borderTop: '1px solid var(--border)', alignItems: 'center', background: t.status === 'CRITICAL' ? 'rgba(239, 68, 68, 0.05)' : 'transparent' }}>
-            <div style={{ fontWeight: 500, color: 'var(--text-main)' }}>{t.name}</div>
-            <div style={{ fontWeight: 600, color: 'var(--primary)' }}>{t.value}</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t.unit}</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t.reference_range}</div>
-            <div>
-              <span style={{ 
-                padding: '4px 10px', 
-                borderRadius: '20px', 
-                fontSize: '0.75rem', 
-                fontWeight: 700,
-                background: getStatusBg(t.status),
-                color: getStatusColor(t.status),
-                border: `1px solid ${getStatusColor(t.status)}`
-              }}>
-                {t.status}
-              </span>
+        {structured.tests.map((t, idx) => {
+          const renamed = t.canonical_name && t.canonical_name.toLowerCase() !== t.name.toLowerCase();
+          return (
+            <div key={idx} className={`test-row ${t.status === 'CRITICAL' ? 'critical-row' : ''}`}>
+              <div>
+                <div style={{ fontWeight: 500 }}>{renamed ? t.canonical_name : t.name}</div>
+                {renamed && <div className="muted-small">printed as “{t.name}”</div>}
+              </div>
+              <div>
+                <span style={{ fontWeight: 600, color: 'var(--primary)' }}>{formatValue(t.value)}</span>
+                {t.verified === false && (
+                  <span className="unverified-badge" title={UNVERIFIED_NOTE}>not verified</span>
+                )}
+              </div>
+              <div className="muted-small">{t.unit}</div>
+              <div className="muted-small">{t.reference_range}</div>
+              <div><StatusBadge status={t.status} /></div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      {hasUnverified && (
+        <p className="muted-small" style={{ marginTop: '0.75rem', display: 'flex', gap: '6px', alignItems: 'center' }}>
+          <Info size={14} /> <span><strong>not verified:</strong> {UNVERIFIED_NOTE} Unverified values are left out of trends.</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function InfoCard({ label, value }) {
+  return (
+    <div className="glass-card" style={{ padding: '1.25rem' }}>
+      <p className="sidebar-label" style={{ marginBottom: 0 }}>{label}</p>
+      <p style={{ fontSize: '1.1rem', fontWeight: 600, marginTop: '0.25rem' }}>{value || 'N/A'}</p>
     </div>
   );
 }

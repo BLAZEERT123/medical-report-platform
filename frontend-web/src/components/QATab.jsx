@@ -1,225 +1,233 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Send, User, Bot, Search, FileText, Database, CornerDownRight } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useRef, useEffect } from 'react';
+import { Send, User, Bot, Search, FileText, Database, Info, Clock, ShieldCheck, ExternalLink } from 'lucide-react';
+import { motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { postJson } from '../api';
 
-export default function QATab({ backendUrl }) {
+const QUICK_QUESTIONS = [
+  'Which of my results are out of range?',
+  'How has my hemoglobin changed over time?',
+  'What does a high HbA1c mean?',
+  'What can cause low platelets?',
+];
+
+// The answer cites evidence inline as [R1] (patient report) or [S2] (reference).
+// We turn each marker into a markdown link "#cite-R1" so that ReactMarkdown
+// hands it to our custom <a> renderer below, which draws it as a coloured chip.
+function linkCitations(text) {
+  return text.replace(/\[([RS]\d+)\]/g, '[$1](#cite-$1)');
+}
+
+// Custom link renderer for ReactMarkdown: citation links become chips, other links open in a new tab.
+function MarkdownLink({ href, children }) {
+  if (href?.startsWith('#cite-')) {
+    const id = href.slice('#cite-'.length);
+    const isReport = id.startsWith('R');
+    return (
+      <span className={`cite-chip ${isReport ? 'cite-report' : 'cite-reference'}`} title={isReport ? 'From your report' : 'From a medical reference'}>
+        {id}
+      </span>
+    );
+  }
+  return <a href={href} target="_blank" rel="noreferrer">{children}</a>;
+}
+
+function Answer({ text }) {
+  return <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: MarkdownLink }}>{linkCitations(text)}</ReactMarkdown>;
+}
+
+export default function QATab({ patient }) {
+  // Each message: { role: 'user' | 'assistant', content, result?, error? }
+  // `result` holds the full /qa/ask response for assistant messages.
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  const handleAsk = async (e) => {
-    e?.preventDefault();
-    if (!input.trim() || isLoading) return;
+  const ask = async (text) => {
+    const question = text.trim();
+    if (question.length < 3 || isLoading) return;
 
-    const question = input.trim();
+    // Earlier turns (minus failed requests) let the backend rewrite follow-ups like "what about last year?".
+    const chatHistory = messages.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.content }));
+
     setInput('');
-    setMessages(prev => [...prev, { role: 'user', content: question }]);
+    setMessages((prev) => [...prev, { role: 'user', content: question }]);
     setIsLoading(true);
-
     try {
-      const response = await fetch(`${backendUrl}/qa/ask`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question }),
-      });
-      
-      if (!response.ok) throw new Error('Failed to fetch answer');
-      const data = await response.json();
-      
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
-        content: data.answer,
-        report_chunks: data.report_chunks || [],
-        reference_chunks: data.reference_chunks || []
-      }]);
+      const result = await postJson('/qa/ask', { patient_id: patient.id, question, chat_history: chatHistory });
+      setMessages((prev) => [...prev, { role: 'assistant', content: result.answer, result }]);
     } catch (err) {
-      setMessages(prev => [...prev, { role: 'assistant', content: '❌ Sorry, an error occurred while fetching the answer.' }]);
+      const content = err.status ? err.message : 'Could not reach the backend. Is it running?';
+      setMessages((prev) => [...prev, { role: 'assistant', content, error: true }]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const quickQuestions = [
-    "What does low hemoglobin mean?",
-    "Why is my HbA1c high?",
-    "Is my cholesterol dangerous?",
-    "What causes low platelets?"
-  ];
+  const latest = [...messages].reverse().find((m) => m.result)?.result;
 
   return (
-    <div style={{ display: 'flex', gap: '2rem', height: 'calc(100vh - 180px)' }}>
-      {/* Chat Area */}
-      <div style={{ flex: 3, display: 'flex', flexDirection: 'column' }}>
-        
+    <div className="qa-layout">
+      {/* Chat */}
+      <div style={{ flex: 3, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {messages.length === 0 && (
           <div style={{ marginBottom: '1rem' }}>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '8px' }}>⚡ Quick Questions</p>
+            <p className="sidebar-label">Quick questions</p>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {quickQuestions.map((q, i) => (
-                <button 
-                  key={i} 
-                  className="btn-secondary" 
-                  style={{ fontSize: '0.85rem' }}
-                  onClick={() => {
-                    setInput(q);
-                    setTimeout(() => handleAsk({ preventDefault: () => {} }), 50);
-                  }}
-                >
-                  {q}
-                </button>
+              {QUICK_QUESTIONS.map((q) => (
+                <button key={q} className="btn-secondary" style={{ fontSize: '0.85rem' }} onClick={() => ask(q)}>{q}</button>
               ))}
             </div>
           </div>
         )}
 
-        <div className="glass-card" style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1rem' }}>
-          {messages.length === 0 ? (
+        <div className="glass-card chat-box">
+          {messages.length === 0 && (
             <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--text-muted)' }}>
               <Bot size={48} style={{ opacity: 0.2, margin: '0 auto 1rem' }} />
-              <p>Ask a question about your health or uploaded reports.</p>
+              <p>Ask about {patient.name}'s reports or about a lab test in general.</p>
             </div>
-          ) : (
-            messages.map((msg, idx) => (
-              <motion.div 
-                key={idx}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                style={{ 
-                  display: 'flex', 
-                  gap: '12px', 
-                  alignItems: 'flex-start',
-                  background: msg.role === 'user' ? 'rgba(255,255,255,0.02)' : 'var(--primary-bg)',
-                  border: `1px solid ${msg.role === 'user' ? 'var(--border)' : 'rgba(0,240,255,0.2)'}`,
-                  padding: '1.25rem',
-                  borderRadius: '16px'
-                }}
-              >
-                <div style={{ 
-                  background: msg.role === 'user' ? 'var(--surface-hover)' : 'var(--primary)',
-                  color: msg.role === 'user' ? 'var(--text-muted)' : '#050B14',
-                  padding: '8px', borderRadius: '50%', flexShrink: 0 
-                }}>
-                  {msg.role === 'user' ? <User size={20} /> : <Bot size={20} />}
+          )}
+
+          {messages.map((msg, idx) => {
+            const refused = msg.result?.refused;
+            const kind = msg.role === 'user' ? 'msg-user' : msg.error ? 'msg-error' : refused ? 'msg-refused' : 'msg-assistant';
+            return (
+              <motion.div key={idx} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`msg ${kind}`}>
+                <div className="msg-avatar">
+                  {msg.role === 'user' ? <User size={20} /> : refused ? <Info size={20} /> : <Bot size={20} />}
                 </div>
-                <div className="markdown-body" style={{ flex: 1 }}>
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {msg.content}
-                  </ReactMarkdown>
+                <div className="markdown-body" style={{ flex: 1, minWidth: 0 }}>
+                  {refused && <p className="refused-label">No grounded answer</p>}
+                  {msg.role === 'assistant' && msg.result
+                    ? <Answer text={msg.content} />
+                    : <p>{msg.content}</p>}
                 </div>
               </motion.div>
-            ))
-          )}
-          
+            );
+          })}
+
           {isLoading && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ display: 'flex', gap: '12px', padding: '1.25rem' }}>
-              <div style={{ background: 'var(--primary)', color: '#050B14', padding: '8px', borderRadius: '50%', flexShrink: 0 }}>
-                <Bot size={20} />
-              </div>
-              <div style={{ color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2, ease: "linear" }}><Search size={16} /></motion.div>
-                Analyzing reports & references...
-              </div>
-            </motion.div>
+            <div className="msg" style={{ color: 'var(--primary)', alignItems: 'center' }}>
+              <Search size={16} className="spin" /> Searching your reports & medical references…
+            </div>
           )}
           <div ref={messagesEndRef} />
         </div>
 
-        <form onSubmit={handleAsk} style={{ display: 'flex', gap: '12px' }}>
-          <input 
-            type="text" 
+        <form onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: 'flex', gap: '12px' }}>
+          <input
+            className="input"
+            style={{ flex: 1, padding: '1rem 1.5rem', fontSize: '1rem' }}
             value={input}
-            onChange={e => setInput(e.target.value)}
+            onChange={(e) => setInput(e.target.value)}
             placeholder="Type your question here..."
+            maxLength={1000}
             disabled={isLoading}
-            className="glass-card"
-            style={{ 
-              flex: 1, 
-              padding: '1rem 1.5rem', 
-              color: 'var(--text-main)', 
-              fontSize: '1rem',
-              outline: 'none'
-            }}
           />
-          <button 
-            type="submit" 
-            className="btn-primary" 
-            disabled={!input.trim() || isLoading}
-            style={{ padding: '0 1.5rem' }}
-          >
+          <button type="submit" className="btn-primary" disabled={input.trim().length < 3 || isLoading} style={{ padding: '0 1.5rem' }}>
             <Send size={20} />
           </button>
         </form>
       </div>
 
-      {/* Retrieval Inspector */}
-      <div style={{ flex: 2, display: 'flex', flexDirection: 'column' }}>
-        <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.2rem' }}>
+      {/* Retrieval inspector: the exact evidence behind the latest answer */}
+      <div style={{ flex: 2, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <h3 style={{ marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.2rem' }}>
           <Search size={20} color="var(--primary)" /> Retrieval Inspector
         </h3>
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-          Shows exact chunks retrieved by the hybrid RAG system for the latest answer.
+        <p className="muted-small" style={{ marginBottom: '1rem' }}>
+          Every chunk retrieved for the latest answer. Highlighted chunks were cited in the answer.
         </p>
-
-        <div className="glass-card" style={{ flex: 1, overflowY: 'auto', padding: '1.5rem' }}>
-          {messages.filter(m => m.role === 'assistant').length === 0 ? (
-            <div style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '2rem' }}>
-              No queries yet. Ask a question to see retrieved sources.
-            </div>
-          ) : (
-            (() => {
-              const lastAns = messages.filter(m => m.role === 'assistant').pop();
-              return (
-                <AnimatePresence>
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} key={messages.length}>
-                    
-                    <h4 style={{ color: 'var(--primary)', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <FileText size={14} /> Store A: Your Reports
-                    </h4>
-                    {lastAns?.report_chunks?.length > 0 ? (
-                      lastAns.report_chunks.map((chunk, i) => (
-                        <div key={i} style={{ background: 'rgba(0, 240, 255, 0.05)', borderLeft: '3px solid var(--primary)', padding: '12px', borderRadius: '0 8px 8px 0', marginBottom: '12px', fontSize: '0.85rem' }}>
-                          <div style={{ color: 'var(--primary)', fontWeight: 600, marginBottom: '6px' }}>📋 {chunk.source_name}</div>
-                          <div style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>{chunk.snippet.substring(0, 200)}...</div>
-                          <div style={{ marginTop: '8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.1)', display: 'inline-block', padding: '2px 8px', borderRadius: '12px' }}>Score: {(chunk.score * 100).toFixed(0)}%</div>
-                        </div>
-                      ))
-                    ) : (
-                      <div style={{ padding: '12px', background: 'var(--surface)', borderRadius: '8px', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '20px', border: '1px dashed var(--border)' }}>No relevant chunks found.</div>
-                    )}
-
-                    <h4 style={{ color: 'var(--accent)', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '12px', marginTop: '1.5rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Database size={14} /> Store B: Medical References
-                    </h4>
-                    {lastAns?.reference_chunks?.length > 0 ? (
-                      lastAns.reference_chunks.map((chunk, i) => (
-                        <div key={i} style={{ background: 'rgba(112, 0, 255, 0.05)', borderLeft: '3px solid var(--accent)', padding: '12px', borderRadius: '0 8px 8px 0', marginBottom: '12px', fontSize: '0.85rem' }}>
-                          <div style={{ color: 'var(--accent)', fontWeight: 600, marginBottom: '6px' }}>📖 {chunk.source_name}</div>
-                          <div style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>{chunk.snippet.substring(0, 200)}...</div>
-                          <div style={{ marginTop: '8px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.1)', display: 'inline-block', padding: '2px 8px', borderRadius: '12px' }}>Score: {(chunk.score * 100).toFixed(0)}%</div>
-                        </div>
-                      ))
-                    ) : (
-                      <div style={{ padding: '12px', background: 'var(--surface)', borderRadius: '8px', color: 'var(--text-muted)', fontSize: '0.85rem', border: '1px dashed var(--border)' }}>No relevant chunks found.</div>
-                    )}
-
-                  </motion.div>
-                </AnimatePresence>
-              );
-            })()
+        <div className="glass-card" style={{ flex: 1, overflowY: 'auto', padding: '1.25rem' }}>
+          {latest ? <Inspector result={latest} /> : (
+            <p style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '2rem' }}>
+              No queries yet. Ask a question to see the retrieved evidence.
+            </p>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function Inspector({ result }) {
+  const citedIds = result.source_citations.map((c) => c.id);
+  return (
+    <div>
+      <div className="inspector-meta">
+        {result.refused && <span className="meta-pill">Refused — not enough evidence</span>}
+        {result.grounded && <span className="meta-pill meta-good"><ShieldCheck size={12} /> Grounded</span>}
+        {!result.refused && citedIds.length === 0 && <span className="meta-pill meta-warn">No citations</span>}
+        {result.unsupported_numbers.length > 0 && (
+          <span className="meta-pill meta-warn">Not in evidence: {result.unsupported_numbers.join(', ')}</span>
+        )}
+        <span className="meta-pill">Top similarity {result.top_similarity.toFixed(2)}</span>
+        {result.latency_ms != null && <span className="meta-pill"><Clock size={12} /> {result.latency_ms} ms</span>}
+      </div>
+
+      {result.rewritten_query && (
+        <p className="muted-small" style={{ marginBottom: '1rem' }}>
+          Follow-up rewritten as: <em style={{ color: 'var(--text-main)' }}>“{result.rewritten_query}”</em>
+        </p>
+      )}
+
+      {result.invalid_citations.length > 0 && (
+        <p className="muted-small" style={{ color: 'var(--status-abnormal)', marginBottom: '1rem' }}>
+          Removed citations to evidence that was never retrieved: {result.invalid_citations.join(', ')}
+        </p>
+      )}
+
+      <ChunkList
+        title="Store A: Your Reports"
+        icon={<FileText size={14} />}
+        chunks={result.report_chunks}
+        citedIds={citedIds}
+        className="chunk-report"
+      />
+      <ChunkList
+        title="Store B: Medical References"
+        icon={<Database size={14} />}
+        chunks={result.reference_chunks}
+        citedIds={citedIds}
+        className="chunk-reference"
+      />
+    </div>
+  );
+}
+
+function ChunkList({ title, icon, chunks, citedIds, className }) {
+  return (
+    <div style={{ marginBottom: '1.5rem' }}>
+      <h4 className={`chunk-heading ${className}`}>{icon} {title} ({chunks.length})</h4>
+      {chunks.length === 0 && <div className="chunk-empty">No chunks retrieved.</div>}
+      {chunks.map((chunk) => {
+        const cited = citedIds.includes(chunk.id);
+        return (
+          <div key={chunk.id} className={`chunk ${className} ${cited ? 'chunk-cited' : ''}`}>
+            <div className="chunk-title">
+              <span className="chunk-id">{chunk.id}</span>
+              <span style={{ flex: 1 }}>{chunk.source_name}</span>
+              {chunk.source_url && (
+                <a href={chunk.source_url} target="_blank" rel="noreferrer" title="Open source"><ExternalLink size={14} /></a>
+              )}
+            </div>
+            <div className="chunk-snippet">
+              {chunk.snippet.length > 300 ? `${chunk.snippet.slice(0, 300)}…` : chunk.snippet}
+            </div>
+            <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+              <span className="meta-pill">similarity {chunk.score.toFixed(2)}</span>
+              {cited && <span className="meta-pill meta-good">cited</span>}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

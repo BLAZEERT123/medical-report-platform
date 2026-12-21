@@ -1,0 +1,28 @@
+# One command for the whole app:  docker compose up --build
+# Then open http://localhost:5173
+services:
+  backend:
+    build: .
+    env_file: .env
+    environment:
+      # Inside the container both tools are on PATH; ignore Windows paths from .env
+      TESSERACT_CMD: ""
+      POPPLER_PATH: ""
+    ports: ["127.0.0.1:8000:8000"]     # local only: the demo has no login
+    volumes: ["medintel-data:/app/data"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 180s               # first start builds the reference index
+
+  frontend:
+    build: ./frontend-web
+    ports: ["127.0.0.1:5173:80"]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  medintel-data:

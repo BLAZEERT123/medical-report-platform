@@ -1,253 +1,205 @@
 """
-Chroma Vector Store Service.
-Manages two collections:
-  - Store A ("report_chunks"): chunks from user-uploaded reports
-  - Store B ("reference_corpus"): pre-indexed MedlinePlus/WHO reference articles
-Provides add and retrieve operations for both stores.
+Chroma vector store — storage side of retrieval.
+
+Two collections:
+  * Store A  "report_chunks"     — the patient's own results, ONE CHUNK PER TEST ROW
+                                    plus one header chunk per report. Every chunk is
+                                    tagged with patient_id so search can be scoped.
+  * Store B  "reference_corpus"  — MedlinePlus / WHO / CDC articles, split on
+                                    paragraph boundaries.
+
+Only source data is indexed. The LLM-written summary is never indexed, so the
+Q&A step can never "cite" text that an LLM made up earlier.
+The ranking logic (dense + BM25 + fusion) lives in retrieval.py.
 """
 from __future__ import annotations
+
 import logging
-from typing import List
+import re
+import time
+from datetime import datetime
+from typing import List, Optional
+
 import chromadb
 from chromadb.config import Settings as ChromaSettings
+
 from backend.config import get_settings
-from backend.models.report import ReportData, RetrievedChunk
+from backend.models.report import ReportData, TestResult
 from backend.services.llm_factory import get_embeddings
+from backend.services.normalize import DESCRIPTIONS, fmt_num
+
 logger = logging.getLogger(__name__)
-_client: chromadb.PersistentClient | None = None
-def _get_client() -> chromadb.PersistentClient:
+_client: Optional[chromadb.ClientAPI] = None
+
+
+def _get_client():
     global _client
     if _client is None:
-        settings = get_settings()
         _client = chromadb.PersistentClient(
-            path=str(settings.chroma_path),
+            path=str(get_settings().chroma_path),
             settings=ChromaSettings(anonymized_telemetry=False),
         )
     return _client
-def _get_collection(name: str):
-    client = _get_client()
-    return client.get_or_create_collection(
-        name=name,
-        metadata={"hnsw:space": "cosine"},
-    )
-def _chunk_text(text: str, chunk_size: int = 512, overlap: int = 128) -> List[str]:
-    """Split text into overlapping chunks by character count."""
-    if len(text) <= chunk_size:
-        return [text]
-    chunks = []
-    start = 0
-    while start < len(text):
-        end = min(start + chunk_size, len(text))
-        chunks.append(text[start:end])
-        start += chunk_size - overlap
-    return chunks
-import time
 
-def _embed_with_retry(fn, *args, retries=3):
-    """Call fn(*args) with exponential backoff retry on network errors."""
+
+def get_collection(name: str):
+    return _get_client().get_or_create_collection(name=name, metadata={"hnsw:space": "cosine"})
+
+
+def report_collection():
+    return get_collection(get_settings().report_collection)
+
+
+def reference_collection():
+    return get_collection(get_settings().reference_collection)
+
+
+def _with_retry(fn, *args, retries: int = 3):
+    """Retry embedding calls with exponential backoff (network APIs fail transiently)."""
     for attempt in range(retries):
         try:
             return fn(*args)
         except Exception as exc:
-            if attempt < retries - 1:
-                wait = 2 ** attempt
-                logger.warning("Embed attempt %d/%d failed (%s), retrying in %ds", attempt+1, retries, exc, wait)
-                time.sleep(wait)
-            else:
+            if attempt == retries - 1:
                 raise
+            wait = 2 ** attempt
+            logger.warning("Embedding failed (%s), retrying in %ds", exc, wait)
+            time.sleep(wait)
 
-def _embed(texts: List[str]) -> List[List[float]]:
-    """Embed a list of strings using the configured embedding model."""
-    embedder = get_embeddings()
-    return _embed_with_retry(embedder.embed_documents, texts)
 
-def _embed_query(query: str) -> List[float]:
-    embedder = get_embeddings()
-    return _embed_with_retry(embedder.embed_query, query)
+def embed_texts(texts: List[str]) -> List[List[float]]:
+    return _with_retry(get_embeddings().embed_documents, texts)
 
-# ── Store A: Report Chunks ────────────────────────────────────────────────────
-def index_report(report: ReportData, report_id: int, raw_text: str) -> int:
-    """
-    Chunk and index the OCR text + structured summary of a report into Store A.
-    Returns number of chunks indexed.
-    """
-    settings = get_settings()
-    collection = _get_collection(settings.report_collection)
-    # Build rich text to index: both raw OCR text and structured test data
-    structured_text = _report_to_text(report)
-    full_text = f"{raw_text}\n\n---STRUCTURED SUMMARY---\n{structured_text}"
-    chunks = _chunk_text(full_text)
-    embeddings = _embed(chunks)
-    ids = [f"report_{report_id}_chunk_{i}" for i in range(len(chunks))]
-    metadatas = [
-        {
-            "report_id": report_id,
-            "patient": report.patient,
-            "report_date": report.report_date,
-            "report_type": report.report_type.value,
-            "chunk_index": i,
-            "source_name": f"Your {report.report_type.value} report ({report.report_date})",
-        }
-        for i in range(len(chunks))
-    ]
-    collection.upsert(ids=ids, embeddings=embeddings, documents=chunks, metadatas=metadatas)
-    logger.info("Indexed %d chunks for report_id=%d in Store A", len(chunks), report_id)
-    return len(chunks)
-def _report_to_text(report: ReportData) -> str:
-    """Convert structured ReportData to a searchable text block."""
-    lines = [
-        f"Patient: {report.patient}",
-        f"Date: {report.report_date}",
-        f"Type: {report.report_type.value}",
-    ]
-    for t in report.tests:
-        lines.append(
-            f"{t.name}: {t.value} {t.unit} "
-            f"(ref: {t.reference_range}) [{t.status.value}]"
-        )
-    return "\n".join(lines)
-def _keyword_retrieve(collection, query: str, k: int, source_type: str) -> List[RetrievedChunk]:
-    """Keyword-based retrieval fallback — no embedding API needed."""
-    logger.info("Using keyword retrieval fallback for query: %s", query[:60])
-    # Extract meaningful words (skip common stop words)
-    stop = {"what","is","are","the","my","i","a","an","do","does","how","why","when","should"}
-    keywords = [w.lower() for w in query.split() if len(w) > 3 and w.lower() not in stop]
-    if not keywords:
-        keywords = query.split()[:3]
 
-    matched = []
+def embed_query(query: str) -> List[float]:
+    return _with_retry(get_embeddings().embed_query, query)
+
+
+# ── Chunk builders ───────────────────────────────────────────────────────────
+
+def human_date(iso: str) -> str:
+    """'2026-03-14' -> '14 March 2026 (2026-03-14)' so "in March 2026" can match."""
     try:
-        all_docs = collection.get(include=["documents", "metadatas"])
-        for doc, meta in zip(all_docs["documents"], all_docs["metadatas"]):
-            doc_lower = doc.lower()
-            hits = sum(1 for kw in keywords if kw in doc_lower)
-            if hits > 0:
-                matched.append((hits, doc, meta))
-        matched.sort(key=lambda x: x[0], reverse=True)
-    except Exception as exc:
-        logger.warning("Keyword retrieval failed: %s", exc)
-        return []
+        d = datetime.strptime(iso, "%Y-%m-%d")
+        return f"{d.day} {d.strftime('%B %Y')} ({iso})"
+    except (TypeError, ValueError):
+        return iso or "unknown date"
 
-    chunks = []
-    for hits, doc, meta in matched[:k]:
-        score = round(min(hits / max(len(keywords), 1), 1.0), 4)
-        if source_type == "report":
-            chunks.append(RetrievedChunk(
-                source_type="report",
-                source_name=meta.get("source_name", "Your report"),
-                snippet=doc[:400],
-                score=score,
-                metadata=meta,
-            ))
+
+def row_chunk_text(t: TestResult, report: ReportData) -> str:
+    """One self-contained sentence per result, so a single chunk answers
+    'what is my X?' without depending on neighbouring rows. The plain-English
+    description lets lay questions ("cells that help my blood clot") match."""
+    name = t.name if not t.canonical_name or t.canonical_name.lower() == t.name.lower() \
+        else f"{t.canonical_name} ({t.name})"
+    about = DESCRIPTIONS.get(t.canonical_name or "")
+    about = f" [{about}]" if about else ""
+    ref = f", reference range {t.reference_range}" if t.reference_range else ""
+    return (f"{name}{about}: {fmt_num(t.value)} {t.unit}{ref}. Status: {t.status.value}. "
+            f"From {report.report_type.value} report dated {human_date(report.report_date)}"
+            f"{', ' + report.lab_name if report.lab_name and report.lab_name != 'Unknown' else ''}.")
+
+
+def report_header_text(report: ReportData) -> str:
+    flagged = [t for t in report.tests if t.status.value in ("BORDERLINE", "ABNORMAL", "CRITICAL")
+               and t.verified is not False]
+    flagged_txt = ", ".join(f"{t.canonical_name or t.name} ({t.status.value})" for t in flagged)
+    return (f"{report.report_type.value} report dated {human_date(report.report_date)}"
+            f"{' from ' + report.lab_name if report.lab_name and report.lab_name != 'Unknown' else ''}"
+            f"{', ordered by ' + report.doctor if report.doctor and report.doctor != 'Unknown' else ''}. "
+            f"{len(report.tests)} tests. "
+            f"Out-of-range results: {flagged_txt if flagged else 'none'}.")
+
+
+def split_paragraphs(text: str, max_chars: int = 900) -> List[str]:
+    """Split on blank lines, then pack neighbouring paragraphs up to max_chars.
+    Keeps sentences and lists intact instead of cutting every N characters."""
+    paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    chunks: List[str] = []
+    current = ""
+    for p in paras:
+        while len(p) > max_chars:  # a single huge paragraph: cut at a sentence end
+            cut = p.rfind(". ", 0, max_chars)
+            cut = cut + 1 if cut > 0 else max_chars
+            if current:
+                chunks.append(current)
+                current = ""
+            chunks.append(p[:cut].strip())
+            p = p[cut:].strip()
+        if current and len(current) + len(p) + 2 > max_chars:
+            chunks.append(current)
+            current = p
         else:
-            chunks.append(RetrievedChunk(
-                source_type="reference",
-                source_name=meta.get("source_name", meta.get("title", "Reference")),
-                source_url=meta.get("source_url"),
-                snippet=doc[:400],
-                score=score,
-                metadata=meta,
-            ))
+            current = f"{current}\n\n{p}" if current else p
+    if current:
+        chunks.append(current)
     return chunks
 
 
-def retrieve_from_reports(query: str, top_k: int | None = None) -> List[RetrievedChunk]:
-    """Retrieve top-k chunks from Store A (user's reports)."""
-    settings = get_settings()
-    k = top_k or settings.retrieval_top_k
-    collection = _get_collection(settings.report_collection)
-    if collection.count() == 0:
-        return []
-    try:
-        query_embedding = _embed_query(query)
-        results = collection.query(
-            query_embeddings=[query_embedding],
-            n_results=min(k, collection.count()),
-            include=["documents", "metadatas", "distances"],
-        )
-        chunks = []
-        for doc, meta, dist in zip(
-            results["documents"][0],
-            results["metadatas"][0],
-            results["distances"][0],
-        ):
-            score = round(1 - dist, 4)
-            chunks.append(RetrievedChunk(
-                source_type="report",
-                source_name=meta.get("source_name", "Your report"),
-                snippet=doc[:400],
-                score=score,
-                metadata=meta,
-            ))
-        return chunks
-    except Exception as exc:
-        logger.warning("Vector retrieval failed for reports (%s) — using keyword fallback", exc)
-        return _keyword_retrieve(collection, query, k, "report")
-# ── Store B: Reference Corpus ─────────────────────────────────────────────────
-def index_reference_article(
-    text: str,
-    title: str,
-    source_url: str = "",
-    article_id: str = "",
-) -> int:
-    """Index a reference article (MedlinePlus, WHO, CDC) into Store B."""
-    settings = get_settings()
-    collection = _get_collection(settings.reference_collection)
-    chunks = _chunk_text(text)
-    embeddings = _embed(chunks)
-    ids = [f"ref_{article_id}_chunk_{i}" for i in range(len(chunks))]
-    metadatas = [
-        {
-            "title": title,
-            "source_url": source_url,
-            "article_id": article_id,
-            "chunk_index": i,
-            "source_name": f"MedlinePlus: {title}" if "medlineplus" in source_url else title,
-        }
-        for i in range(len(chunks))
-    ]
-    collection.upsert(ids=ids, embeddings=embeddings, documents=chunks, metadatas=metadatas)
-    logger.info("Indexed %d chunks for reference article '%s'", len(chunks), title)
-    return len(chunks)
-def retrieve_from_reference(query: str, top_k: int | None = None) -> List[RetrievedChunk]:
-    """Retrieve top-k chunks from Store B (reference corpus)."""
-    settings = get_settings()
-    k = top_k or settings.retrieval_top_k
-    collection = _get_collection(settings.reference_collection)
-    if collection.count() == 0:
-        return []
-    try:
-        query_embedding = _embed_query(query)
-        results = collection.query(
-            query_embeddings=[query_embedding],
-            n_results=min(k, collection.count()),
-            include=["documents", "metadatas", "distances"],
-        )
-        chunks = []
-        for doc, meta, dist in zip(
-            results["documents"][0],
-            results["metadatas"][0],
-            results["distances"][0],
-        ):
-            score = round(1 - dist, 4)
-            chunks.append(RetrievedChunk(
-                source_type="reference",
-                source_name=meta.get("source_name", meta.get("title", "Reference")),
-                source_url=meta.get("source_url"),
-                snippet=doc[:400],
-                score=score,
-                metadata=meta,
-            ))
-        return chunks
-    except Exception as exc:
-        logger.warning("Vector retrieval failed for reference (%s) — using keyword fallback", exc)
-        return _keyword_retrieve(collection, query, k, "reference")
+# ── Indexing ─────────────────────────────────────────────────────────────────
+
+def index_report(report: ReportData, report_id: int, patient_id: int) -> int:
+    """Index one header chunk + one chunk per test row into Store A."""
+    source = f"Your {report.report_type.value} report ({report.report_date or 'date unknown'})"
+    base = {"patient_id": patient_id, "report_id": report_id,
+            "report_date": report.report_date or "", "report_month": (report.report_date or "")[:7],
+            "report_type": report.report_type.value,
+            "source_name": source}
+    texts = [report_header_text(report)]
+    metas = [{**base, "kind": "header", "test": ""}]
+    for t in report.tests:
+        if t.verified is False:   # never make an unverified number searchable
+            continue
+        texts.append(row_chunk_text(t, report))
+        metas.append({**base, "kind": "test", "test": t.canonical_name or t.name,
+                      "status": t.status.value})
+    ids = [f"r{report_id}_{i}" for i in range(len(texts))]
+    report_collection().upsert(ids=ids, documents=texts, metadatas=metas,
+                               embeddings=embed_texts(texts))
+    logger.info("Indexed %d chunks for report %d (patient %d)", len(texts), report_id, patient_id)
+    return len(texts)
+
+
+def delete_report_chunks(report_id: int) -> None:
+    report_collection().delete(where={"report_id": report_id})
+
+
+def index_trends(patient_id: int, sentences: dict[str, str]) -> int:
+    """Replace this patient's trend chunks ({test name: sentence}) after each upload."""
+    col = report_collection()
+    names = list(sentences)
+    texts = [sentences[n] for n in names]
+    embeddings = embed_texts(texts) if texts else []   # compute BEFORE deleting old chunks
+    col.delete(where={"$and": [{"patient_id": patient_id}, {"kind": "trend"}]})
+    if not texts:
+        return 0
+    col.upsert(
+        ids=[f"p{patient_id}_trend_{i}" for i in range(len(texts))],
+        documents=texts,
+        metadatas=[{"patient_id": patient_id, "kind": "trend", "test": n,
+                    "source_name": f"Your {n} trend (computed)", "report_id": -1}
+                   for n in names],
+        embeddings=embeddings,
+    )
+    return len(texts)
+
+
+def index_reference_article(text: str, title: str, source_url: str, article_id: str) -> int:
+    """Index one reference article into Store B, split on paragraph boundaries."""
+    chunks = split_paragraphs(text)
+    source = f"MedlinePlus: {title}" if "medlineplus" in source_url else title
+    # Prefix each chunk with its title so a chunk still makes sense on its own
+    docs = [f"{title}\n{c}" for c in chunks]
+    reference_collection().upsert(
+        ids=[f"ref_{article_id}_{i}" for i in range(len(docs))],
+        documents=docs,
+        metadatas=[{"title": title, "source_url": source_url, "article_id": article_id,
+                    "source_name": source, "chunk_index": i} for i in range(len(docs))],
+        embeddings=embed_texts(docs),
+    )
+    return len(docs)
+
+
 def get_store_stats() -> dict:
-    """Return collection sizes for both stores."""
-    settings = get_settings()
-    report_col = _get_collection(settings.report_collection)
-    ref_col = _get_collection(settings.reference_collection)
-    return {
-        "report_chunks": report_col.count(),
-        "reference_corpus": ref_col.count(),
-    }
+    return {"report_chunks": report_collection().count(),
+            "reference_corpus": reference_collection().count()}

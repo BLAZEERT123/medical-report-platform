@@ -1,0 +1,143 @@
+{
+  "questions": 60,
+  "overall": {
+    "dense": {
+      "n": 60,
+      "recall@1": 0.3,
+      "recall@3": 0.683,
+      "recall@5": 0.8,
+      "mrr": 0.52
+    },
+    "bm25": {
+      "n": 60,
+      "recall@1": 0.533,
+      "recall@3": 0.767,
+      "recall@5": 0.9,
+      "mrr": 0.671
+    },
+    "hybrid": {
+      "n": 60,
+      "recall@1": 0.5,
+      "recall@3": 0.867,
+      "recall@5": 0.933,
+      "mrr": 0.68
+    },
+    "hybrid+intent": {
+      "n": 60,
+      "recall@1": 0.633,
+      "recall@3": 0.933,
+      "recall@5": 0.95,
+      "mrr": 0.783
+    }
+  },
+  "by_question_type": {
+    "value": {
+      "dense": {
+        "n": 45,
+        "recall@1": 0.133,
+        "recall@3": 0.6,
+        "recall@5": 0.756,
+        "mrr": 0.4
+      },
+      "bm25": {
+        "n": 45,
+        "recall@1": 0.578,
+        "recall@3": 0.8,
+        "recall@5": 0.933,
+        "mrr": 0.71
+      },
+      "hybrid": {
+        "n": 45,
+        "recall@1": 0.444,
+        "recall@3": 0.867,
+        "recall@5": 0.956,
+        "mrr": 0.649
+      },
+      "hybrid+intent": {
+        "n": 45,
+        "recall@1": 0.6,
+        "recall@3": 0.956,
+        "recall@5": 0.978,
+        "mrr": 0.775
+      }
+    },
+    "trend": {
+      "dense": {
+        "n": 15,
+        "recall@1": 0.8,
+        "recall@3": 0.933,
+        "recall@5": 0.933,
+        "mrr": 0.878
+      },
+      "bm25": {
+        "n": 15,
+        "recall@1": 0.4,
+        "recall@3": 0.667,
+        "recall@5": 0.8,
+        "mrr": 0.556
+      },
+      "hybrid": {
+        "n": 15,
+        "recall@1": 0.667,
+        "recall@3": 0.867,
+        "recall@5": 0.867,
+        "mrr": 0.771
+      },
+      "hybrid+intent": {
+        "n": 15,
+        "recall@1": 0.733,
+        "recall@3": 0.867,
+        "recall@5": 0.867,
+        "mrr": 0.806
+      }
+    }
+  },
+  "latency_ms_p50": {
+    "dense": 19.0,
+    "bm25": 19.8,
+    "hybrid": 23.5,
+    "hybrid+intent": 23.2
+  },
+  "final_config_misses_outside_top3": [
+    {
+      "id": "V010",
+      "question": "the 3 month average sugar test from 2 months back, what was the number",
+      "rank": 5,
+      "top3": [
+        "HbA1c [average blood sugar over the past 3 months; used for diabetes control]: 6.1 %, refe",
+        "HbA1c [average blood sugar over the past 3 months; used for diabetes control]: 10.4 %, ref",
+        "Fasting Glucose [blood sugar measured on an empty stomach] trend, change over time across "
+      ]
+    },
+    {
+      "id": "V019",
+      "question": "sgot",
+      "rank": null,
+      "top3": [
+        "LIPID_PANEL report dated 5 December 2025 (2025-12-05) from Saffron Leaf Diagnostics, order",
+        "LIPID_PANEL report dated 10 June 2026 (2026-06-10) from Saffron Leaf Diagnostics, ordered ",
+        "Total Cholesterol [total fat-like substance in the blood]: 186 mg/dL, reference range < 20"
+      ]
+    },
+    {
+      "id": "T011",
+      "question": "hb trend pls",
+      "rank": 8,
+      "top3": [
+        "HDL Cholesterol [the 'good' cholesterol that removes other cholesterol] trend, change over",
+        "Triglycerides [a type of fat in the blood] trend, change over time across 2 reports and 10",
+        "Hematocrit [share of the blood made up of red blood cells] trend, change over time across "
+      ]
+    },
+    {
+      "id": "T014",
+      "question": "creatinine badh raha hai kya",
+      "rank": 8,
+      "top3": [
+        "Creatinine (Serum Creatinine) [waste product filtered by the kidneys; shows how well the k",
+        "Creatinine (Serum Creatinine) [waste product filtered by the kidneys; shows how well the k",
+        "Creatinine (Serum Creatinine) [waste product filtered by the kidneys; shows how well the k"
+      ]
+    }
+  ]
+}

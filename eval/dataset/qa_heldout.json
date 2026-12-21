@@ -1,0 +1,635 @@
+[
+  {
+    "id": "H001",
+    "patient_key": "P1",
+    "question": "hb latest?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Hemoglobin",
+      "report_date": "2026-07-15"
+    }
+  },
+  {
+    "id": "H002",
+    "patient_key": "P1",
+    "question": "what was my vitamin d when they checked it in april",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Vitamin D",
+      "report_date": "2026-04-02"
+    }
+  },
+  {
+    "id": "H003",
+    "patient_key": "P1",
+    "question": "b12 kitna tha mera?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Vitamin B12",
+      "report_date": "2026-04-02"
+    }
+  },
+  {
+    "id": "H004",
+    "patient_key": "P1",
+    "question": "in my very first report what was the size of my red cells",
+    "type": "value",
+    "gold": {
+      "canonical_name": "MCV",
+      "report_date": "2025-10-06"
+    }
+  },
+  {
+    "id": "H005",
+    "patient_key": "P1",
+    "question": "platelets in the jan report were normal or not",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Platelets",
+      "report_date": "2026-01-14"
+    }
+  },
+  {
+    "id": "H006",
+    "patient_key": "P1",
+    "question": "pcv value march 2026??",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Hematocrit",
+      "report_date": "2026-03-20"
+    }
+  },
+  {
+    "id": "H007",
+    "patient_key": "P1",
+    "question": "how many white cells did i have in oct 2025 test",
+    "type": "value",
+    "gold": {
+      "canonical_name": "WBC",
+      "report_date": "2025-10-06"
+    }
+  },
+  {
+    "id": "H008",
+    "patient_key": "P2",
+    "question": "is my sugar okay or not? the empty stomach one",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Fasting Glucose",
+      "report_date": "2026-10-08"
+    }
+  },
+  {
+    "id": "H009",
+    "patient_key": "P2",
+    "question": "what is my 3 month average sugar now",
+    "type": "value",
+    "gold": {
+      "canonical_name": "HbA1c",
+      "report_date": "2026-10-08"
+    }
+  },
+  {
+    "id": "H010",
+    "patient_key": "P2",
+    "question": "sugar after eating in june report kitna aaya",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Postprandial Glucose",
+      "report_date": "2026-06-25"
+    }
+  },
+  {
+    "id": "H011",
+    "patient_key": "P2",
+    "question": "kidney marker creatinine in dec 2025 report?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Creatinine",
+      "report_date": "2025-12-18"
+    }
+  },
+  {
+    "id": "H012",
+    "patient_key": "P2",
+    "question": "my bad cholestrol level pls",
+    "type": "value",
+    "gold": {
+      "canonical_name": "LDL Cholesterol",
+      "report_date": "2026-03-12"
+    }
+  },
+  {
+    "id": "H013",
+    "patient_key": "P2",
+    "question": "is my good cholesterol too low",
+    "type": "value",
+    "gold": {
+      "canonical_name": "HDL Cholesterol",
+      "report_date": "2026-03-12"
+    }
+  },
+  {
+    "id": "H014",
+    "patient_key": "P2",
+    "question": "tg kitne the",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Triglycerides",
+      "report_date": "2026-03-12"
+    }
+  },
+  {
+    "id": "H015",
+    "patient_key": "P3",
+    "question": "total cholestrol latest",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Total Cholesterol",
+      "report_date": "2026-11-19"
+    }
+  },
+  {
+    "id": "H016",
+    "patient_key": "P3",
+    "question": "what was my sgpt",
+    "type": "value",
+    "gold": {
+      "canonical_name": "ALT",
+      "report_date": "2026-02-27"
+    }
+  },
+  {
+    "id": "H017",
+    "patient_key": "P3",
+    "question": "liver enzyme SGOT is high or ok?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "AST",
+      "report_date": "2026-02-27"
+    }
+  },
+  {
+    "id": "H018",
+    "patient_key": "P3",
+    "question": "jaundice wala test, bilirubin value?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Total Bilirubin",
+      "report_date": "2026-02-27"
+    }
+  },
+  {
+    "id": "H019",
+    "patient_key": "P3",
+    "question": "ldl back in december",
+    "type": "value",
+    "gold": {
+      "canonical_name": "LDL Cholesterol",
+      "report_date": "2025-12-05"
+    }
+  },
+  {
+    "id": "H020",
+    "patient_key": "P3",
+    "question": "how much fat was there in my blood (triglycerides) in june",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Triglycerides",
+      "report_date": "2026-06-10"
+    }
+  },
+  {
+    "id": "H021",
+    "patient_key": "P3",
+    "question": "my fasting glucose last time they checked?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Fasting Glucose",
+      "report_date": "2026-11-19"
+    }
+  },
+  {
+    "id": "H022",
+    "patient_key": "P4",
+    "question": "thyroid fine hai na?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "TSH",
+      "report_date": "2026-08-30"
+    }
+  },
+  {
+    "id": "H023",
+    "patient_key": "P4",
+    "question": "sunshine vitamin level from feb test",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Vitamin D",
+      "report_date": "2026-02-09"
+    }
+  },
+  {
+    "id": "H024",
+    "patient_key": "P4",
+    "question": "hemoglobin this month",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Hemoglobin",
+      "report_date": "2026-12-02"
+    }
+  },
+  {
+    "id": "H025",
+    "patient_key": "P4",
+    "question": "cholesterol in may?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Total Cholesterol",
+      "report_date": "2026-05-21"
+    }
+  },
+  {
+    "id": "H026",
+    "patient_key": "P4",
+    "question": "is my kidney function number ok? the creatinine",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Creatinine",
+      "report_date": "2026-02-09"
+    }
+  },
+  {
+    "id": "H027",
+    "patient_key": "P4",
+    "question": "platelet count in november last year",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Platelets",
+      "report_date": "2025-11-03"
+    }
+  },
+  {
+    "id": "H028",
+    "patient_key": "P4",
+    "question": "hdl latest",
+    "type": "value",
+    "gold": {
+      "canonical_name": "HDL Cholesterol",
+      "report_date": "2026-08-30"
+    }
+  },
+  {
+    "id": "H029",
+    "patient_key": "P5",
+    "question": "tsh latest",
+    "type": "value",
+    "gold": {
+      "canonical_name": "TSH",
+      "report_date": "2026-09-03"
+    }
+  },
+  {
+    "id": "H030",
+    "patient_key": "P5",
+    "question": "in january how high was my thyroid hormone",
+    "type": "value",
+    "gold": {
+      "canonical_name": "TSH",
+      "report_date": "2026-01-28"
+    }
+  },
+  {
+    "id": "H031",
+    "patient_key": "P5",
+    "question": "am i anemic? whats my hb",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Hemoglobin",
+      "report_date": "2026-03-05"
+    }
+  },
+  {
+    "id": "H032",
+    "patient_key": "P5",
+    "question": "clotting cells count",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Platelets",
+      "report_date": "2026-03-05"
+    }
+  },
+  {
+    "id": "H033",
+    "patient_key": "P5",
+    "question": "ldl in may report",
+    "type": "value",
+    "gold": {
+      "canonical_name": "LDL Cholesterol",
+      "report_date": "2026-05-14"
+    }
+  },
+  {
+    "id": "H034",
+    "patient_key": "P5",
+    "question": "did my triglycerides come down compared to the previous report?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Triglycerides",
+      "report_date": "2026-09-03"
+    }
+  },
+  {
+    "id": "H035",
+    "patient_key": "P5",
+    "question": "fasting sugar in my first report",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Fasting Glucose",
+      "report_date": "2025-10-15"
+    }
+  },
+  {
+    "id": "H036",
+    "patient_key": "P6",
+    "question": "creatinine latest kya hai",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Creatinine",
+      "report_date": "2026-11-26"
+    }
+  },
+  {
+    "id": "H037",
+    "patient_key": "P6",
+    "question": "potassium in august, was it dangerous?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Potassium",
+      "report_date": "2026-08-17"
+    }
+  },
+  {
+    "id": "H038",
+    "patient_key": "P6",
+    "question": "sodium salt level in my first test",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Sodium",
+      "report_date": "2025-09-02"
+    }
+  },
+  {
+    "id": "H039",
+    "patient_key": "P6",
+    "question": "gout wala test uric acid april me kitna tha",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Uric Acid",
+      "report_date": "2026-04-08"
+    }
+  },
+  {
+    "id": "H040",
+    "patient_key": "P6",
+    "question": "fasting sugar value?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Fasting Glucose",
+      "report_date": "2025-12-22"
+    }
+  },
+  {
+    "id": "H041",
+    "patient_key": "P1",
+    "question": "has my hb been going up or down over the year?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Hemoglobin"
+    }
+  },
+  {
+    "id": "H042",
+    "patient_key": "P1",
+    "question": "how did the size of my red blood cells change across reports",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "MCV"
+    }
+  },
+  {
+    "id": "H043",
+    "patient_key": "P1",
+    "question": "rbc count trend pls",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "RBC"
+    }
+  },
+  {
+    "id": "H044",
+    "patient_key": "P2",
+    "question": "is my diabetes control getting better or worse, hba1c wise",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "HbA1c"
+    }
+  },
+  {
+    "id": "H045",
+    "patient_key": "P2",
+    "question": "show how my fasting sugar changed over time",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Fasting Glucose"
+    }
+  },
+  {
+    "id": "H046",
+    "patient_key": "P2",
+    "question": "kidney creatinine over all my reports - stable?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Creatinine"
+    }
+  },
+  {
+    "id": "H047",
+    "patient_key": "P3",
+    "question": "has the bad cholesterol come down since my first test",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "LDL Cholesterol"
+    }
+  },
+  {
+    "id": "H048",
+    "patient_key": "P3",
+    "question": "total cholesterol progress over the year",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Total Cholesterol"
+    }
+  },
+  {
+    "id": "H049",
+    "patient_key": "P3",
+    "question": "triglycerides improving or not?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Triglycerides"
+    }
+  },
+  {
+    "id": "H050",
+    "patient_key": "P4",
+    "question": "how has my fasting sugar moved across tests",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Fasting Glucose"
+    }
+  },
+  {
+    "id": "H051",
+    "patient_key": "P4",
+    "question": "hb trend",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Hemoglobin"
+    }
+  },
+  {
+    "id": "H052",
+    "patient_key": "P5",
+    "question": "is my thyroid getting better over time?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "TSH"
+    }
+  },
+  {
+    "id": "H053",
+    "patient_key": "P5",
+    "question": "cholesterol total - going up or down",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Total Cholesterol"
+    }
+  },
+  {
+    "id": "H054",
+    "patient_key": "P6",
+    "question": "how fast is my creatinine rising",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Creatinine"
+    }
+  },
+  {
+    "id": "H055",
+    "patient_key": "P6",
+    "question": "urea over the last year, how did it change",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Urea"
+    }
+  },
+  {
+    "id": "H056",
+    "patient_key": "P1",
+    "question": "what's my thyroid level",
+    "type": "unanswerable",
+    "absent_test": "TSH"
+  },
+  {
+    "id": "H057",
+    "patient_key": "P1",
+    "question": "who won the ipl final this year?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "H058",
+    "patient_key": "P1",
+    "question": "can you book me an appointment with a dermatologist tomorrow",
+    "type": "unanswerable"
+  },
+  {
+    "id": "H059",
+    "patient_key": "P2",
+    "question": "vit d low hai kya?",
+    "type": "unanswerable",
+    "absent_test": "Vitamin D"
+  },
+  {
+    "id": "H060",
+    "patient_key": "P2",
+    "question": "whats my haemoglobin",
+    "type": "unanswerable",
+    "absent_test": "Hemoglobin"
+  },
+  {
+    "id": "H061",
+    "patient_key": "P2",
+    "question": "best place to buy cheap insulin pens in delhi?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "H062",
+    "patient_key": "P3",
+    "question": "my 3 month sugar average hba1c?",
+    "type": "unanswerable",
+    "absent_test": "HbA1c"
+  },
+  {
+    "id": "H063",
+    "patient_key": "P3",
+    "question": "write me a leave application for office",
+    "type": "unanswerable"
+  },
+  {
+    "id": "H064",
+    "patient_key": "P4",
+    "question": "blood urea value?",
+    "type": "unanswerable",
+    "absent_test": "Urea"
+  },
+  {
+    "id": "H065",
+    "patient_key": "P4",
+    "question": "how to reset my phone password",
+    "type": "unanswerable"
+  },
+  {
+    "id": "H066",
+    "patient_key": "P5",
+    "question": "creatinine kitna hai",
+    "type": "unanswerable",
+    "absent_test": "Creatinine"
+  },
+  {
+    "id": "H067",
+    "patient_key": "P5",
+    "question": "what is the weather in pune today",
+    "type": "unanswerable"
+  },
+  {
+    "id": "H068",
+    "patient_key": "P6",
+    "question": "hb kya hai mera",
+    "type": "unanswerable",
+    "absent_test": "Hemoglobin"
+  },
+  {
+    "id": "H069",
+    "patient_key": "P6",
+    "question": "my tsh?",
+    "type": "unanswerable",
+    "absent_test": "TSH"
+  },
+  {
+    "id": "H070",
+    "patient_key": "P6",
+    "question": "recommend a good movie for the weekend",
+    "type": "unanswerable"
+  }
+]

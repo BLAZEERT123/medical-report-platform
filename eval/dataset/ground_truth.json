@@ -1,0 +1,1861 @@
+[
+  {
+    "report_id": "P1_R1",
+    "patient_key": "P1",
+    "patient_name_printed": "Ananya Iyer",
+    "report_date": "2025-10-06",
+    "report_type": "CBC",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Shalini Menon",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P1_R1.pdf",
+      "scan": "files/P1_R1_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Haemoglobin",
+        "canonical_name": "Hemoglobin",
+        "value": 11.0,
+        "unit": "g/dL",
+        "reference_range": "12.0 - 15.5"
+      },
+      {
+        "printed_name": "Total RBC Count",
+        "canonical_name": "RBC",
+        "value": 4.3,
+        "unit": "million/cumm",
+        "reference_range": "3.80 - 4.80"
+      },
+      {
+        "printed_name": "Packed Cell Volume (PCV)",
+        "canonical_name": "Hematocrit",
+        "value": 33.5,
+        "unit": "%",
+        "reference_range": "36.0 - 46.0"
+      },
+      {
+        "printed_name": "MCV",
+        "canonical_name": "MCV",
+        "value": 78.0,
+        "unit": "fL",
+        "reference_range": "83.0 - 101.0"
+      },
+      {
+        "printed_name": "MCH",
+        "canonical_name": "MCH",
+        "value": 25.6,
+        "unit": "pg",
+        "reference_range": "27.0 - 32.0"
+      },
+      {
+        "printed_name": "MCHC",
+        "canonical_name": "MCHC",
+        "value": 32.8,
+        "unit": "g/dL",
+        "reference_range": "31.5 - 34.5"
+      },
+      {
+        "printed_name": "Total Leucocyte Count (TLC)",
+        "canonical_name": "WBC",
+        "value": 7880.0,
+        "unit": "/cumm",
+        "reference_range": "4,000 - 11,000"
+      },
+      {
+        "printed_name": "Platelet Count",
+        "canonical_name": "Platelets",
+        "value": 185000.0,
+        "unit": "/cumm",
+        "reference_range": "1,50,000 - 4,10,000"
+      }
+    ]
+  },
+  {
+    "report_id": "P1_R2",
+    "patient_key": "P1",
+    "patient_name_printed": "Ms. Ananya Iyer",
+    "report_date": "2026-01-14",
+    "report_type": "CBC",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Shalini Menon",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P1_R2.pdf",
+      "scan": "files/P1_R2_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Hemoglobin (Hb)",
+        "canonical_name": "Hemoglobin",
+        "value": 9.3,
+        "unit": "gm/dL",
+        "reference_range": "12.0 - 15.5"
+      },
+      {
+        "printed_name": "Red Blood Cell Count",
+        "canonical_name": "RBC",
+        "value": 4.03,
+        "unit": "million/µL",
+        "reference_range": "3.80 - 4.80"
+      },
+      {
+        "printed_name": "Hematocrit (HCT)",
+        "canonical_name": "Hematocrit",
+        "value": 29.1,
+        "unit": "%",
+        "reference_range": "36.0 - 46.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Volume (MCV)",
+        "canonical_name": "MCV",
+        "value": 72.4,
+        "unit": "fL",
+        "reference_range": "83.0 - 101.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Hemoglobin (MCH)",
+        "canonical_name": "MCH",
+        "value": 23.1,
+        "unit": "pg",
+        "reference_range": "27.0 - 32.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Hemoglobin Concentration (MCHC)",
+        "canonical_name": "MCHC",
+        "value": 31.9,
+        "unit": "g/dL",
+        "reference_range": "31.5 - 34.5"
+      },
+      {
+        "printed_name": "White Blood Cell Count (WBC)",
+        "canonical_name": "WBC",
+        "value": 6.2,
+        "unit": "10³/µL",
+        "reference_range": "4.0 - 11.0"
+      },
+      {
+        "printed_name": "Platelets",
+        "canonical_name": "Platelets",
+        "value": 220.0,
+        "unit": "10³/µL",
+        "reference_range": "150 - 410"
+      }
+    ]
+  },
+  {
+    "report_id": "P1_R3",
+    "patient_key": "P1",
+    "patient_name_printed": "ANANYA IYER",
+    "report_date": "2026-03-20",
+    "report_type": "CBC",
+    "lab_name": "Mandala Path Labs",
+    "doctor": "Dr. Shalini Menon",
+    "layout": "C",
+    "files": {
+      "pdf": "files/P1_R3.pdf",
+      "scan": "files/P1_R3_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Haemoglobin (Hb)",
+        "canonical_name": "Hemoglobin",
+        "value": 64.0,
+        "unit": "g/L",
+        "reference_range": "120 - 155"
+      },
+      {
+        "printed_name": "RBC Count",
+        "canonical_name": "RBC",
+        "value": 3.18,
+        "unit": "million/cumm",
+        "reference_range": "3.80 - 4.80"
+      },
+      {
+        "printed_name": "Haematocrit (PCV)",
+        "canonical_name": "Hematocrit",
+        "value": 21.0,
+        "unit": "%",
+        "reference_range": "36.0 - 46.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Volume (MCV)",
+        "canonical_name": "MCV",
+        "value": 66.0,
+        "unit": "fL",
+        "reference_range": "83.0 - 101.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Haemoglobin (MCH)",
+        "canonical_name": "MCH",
+        "value": 20.1,
+        "unit": "pg",
+        "reference_range": "27.0 - 32.0"
+      },
+      {
+        "printed_name": "MCHC",
+        "canonical_name": "MCHC",
+        "value": 30.5,
+        "unit": "g/dL",
+        "reference_range": "31.5 - 34.5"
+      },
+      {
+        "printed_name": "Total Leukocyte Count (TLC)",
+        "canonical_name": "WBC",
+        "value": 8310.0,
+        "unit": "cells/cumm",
+        "reference_range": "4,000 - 11,000"
+      },
+      {
+        "printed_name": "Platelet Count (PLT)",
+        "canonical_name": "Platelets",
+        "value": 3.02,
+        "unit": "lakhs/cumm",
+        "reference_range": "1.50 - 4.10"
+      }
+    ]
+  },
+  {
+    "report_id": "P1_R4",
+    "patient_key": "P1",
+    "patient_name_printed": "Ms. Ananya Iyer",
+    "report_date": "2026-04-02",
+    "report_type": "OTHER",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Shalini Menon",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P1_R4.pdf",
+      "scan": "files/P1_R4_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Hemoglobin (Hb)",
+        "canonical_name": "Hemoglobin",
+        "value": 8.6,
+        "unit": "gm/dL",
+        "reference_range": "12.0 - 15.5"
+      },
+      {
+        "printed_name": "Red Blood Cell Count",
+        "canonical_name": "RBC",
+        "value": 3.84,
+        "unit": "million/µL",
+        "reference_range": "3.80 - 4.80"
+      },
+      {
+        "printed_name": "Mean Corpuscular Volume (MCV)",
+        "canonical_name": "MCV",
+        "value": 70.2,
+        "unit": "fL",
+        "reference_range": "83.0 - 101.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Hemoglobin (MCH)",
+        "canonical_name": "MCH",
+        "value": 22.4,
+        "unit": "pg",
+        "reference_range": "27.0 - 32.0"
+      },
+      {
+        "printed_name": "Cobalamin (Vitamin B12)",
+        "canonical_name": "Vitamin B12",
+        "value": 205.0,
+        "unit": "pg/mL",
+        "reference_range": "211 - 911"
+      },
+      {
+        "printed_name": "Vitamin D (25-Hydroxy)",
+        "canonical_name": "Vitamin D",
+        "value": 17.8,
+        "unit": "ng/mL",
+        "reference_range": "30.0 - 100.0"
+      }
+    ]
+  },
+  {
+    "report_id": "P1_R5",
+    "patient_key": "P1",
+    "patient_name_printed": "A. Iyer",
+    "report_date": "2026-07-15",
+    "report_type": "CBC",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Shalini Menon",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P1_R5.pdf",
+      "scan": "files/P1_R5_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Haemoglobin",
+        "canonical_name": "Hemoglobin",
+        "value": 12.4,
+        "unit": "g/dL",
+        "reference_range": "12.0 - 15.5"
+      },
+      {
+        "printed_name": "Total RBC Count",
+        "canonical_name": "RBC",
+        "value": 4.53,
+        "unit": "million/cumm",
+        "reference_range": "3.80 - 4.80"
+      },
+      {
+        "printed_name": "Packed Cell Volume (PCV)",
+        "canonical_name": "Hematocrit",
+        "value": 37.3,
+        "unit": "%",
+        "reference_range": "36.0 - 46.0"
+      },
+      {
+        "printed_name": "MCV",
+        "canonical_name": "MCV",
+        "value": 82.5,
+        "unit": "fL",
+        "reference_range": "83.0 - 101.0"
+      },
+      {
+        "printed_name": "MCH",
+        "canonical_name": "MCH",
+        "value": 27.4,
+        "unit": "pg",
+        "reference_range": "27.0 - 32.0"
+      },
+      {
+        "printed_name": "MCHC",
+        "canonical_name": "MCHC",
+        "value": 33.2,
+        "unit": "g/dL",
+        "reference_range": "31.5 - 34.5"
+      },
+      {
+        "printed_name": "Total Leucocyte Count (TLC)",
+        "canonical_name": "WBC",
+        "value": 9010.0,
+        "unit": "/cumm",
+        "reference_range": "4,000 - 11,000"
+      },
+      {
+        "printed_name": "Platelet Count",
+        "canonical_name": "Platelets",
+        "value": 196000.0,
+        "unit": "/cumm",
+        "reference_range": "1,50,000 - 4,10,000"
+      }
+    ]
+  },
+  {
+    "report_id": "P2_R1",
+    "patient_key": "P2",
+    "patient_name_printed": "Mr. Vikram Malhotra",
+    "report_date": "2025-09-10",
+    "report_type": "DIABETES",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Arvind Saxena",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P2_R1.pdf",
+      "scan": "files/P2_R1_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Glucose, Fasting",
+        "canonical_name": "Fasting Glucose",
+        "value": 112.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Glucose Post Prandial",
+        "canonical_name": "Postprandial Glucose",
+        "value": 158.0,
+        "unit": "mg/dL",
+        "reference_range": "< 140"
+      },
+      {
+        "printed_name": "HbA1c",
+        "canonical_name": "HbA1c",
+        "value": 6.1,
+        "unit": "%",
+        "reference_range": "4.0 - 5.6"
+      },
+      {
+        "printed_name": "Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 0.93,
+        "unit": "mg/dL",
+        "reference_range": "0.70 - 1.30"
+      },
+      {
+        "printed_name": "Blood Urea",
+        "canonical_name": "Urea",
+        "value": 20.0,
+        "unit": "mg/dL",
+        "reference_range": "17 - 43"
+      }
+    ]
+  },
+  {
+    "report_id": "P2_R2",
+    "patient_key": "P2",
+    "patient_name_printed": "Vikram Malhotra",
+    "report_date": "2025-12-18",
+    "report_type": "DIABETES",
+    "lab_name": "Mandala Path Labs",
+    "doctor": "Dr. Arvind Saxena",
+    "layout": "C",
+    "files": {
+      "pdf": "files/P2_R2.pdf",
+      "scan": "files/P2_R2_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Fasting Plasma Glucose (FPG)",
+        "canonical_name": "Fasting Glucose",
+        "value": 7.3,
+        "unit": "mmol/L",
+        "reference_range": "3.9 - 5.6"
+      },
+      {
+        "printed_name": "Post Prandial Blood Sugar (PPBS)",
+        "canonical_name": "Postprandial Glucose",
+        "value": 10.5,
+        "unit": "mmol/L",
+        "reference_range": "< 7.8"
+      },
+      {
+        "printed_name": "Glycated Haemoglobin (HbA1c)",
+        "canonical_name": "HbA1c",
+        "value": 7.0,
+        "unit": "%",
+        "reference_range": "4.0 - 5.6"
+      },
+      {
+        "printed_name": "Serum Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 77.0,
+        "unit": "µmol/L",
+        "reference_range": "62 - 115"
+      },
+      {
+        "printed_name": "Urea",
+        "canonical_name": "Urea",
+        "value": 28.0,
+        "unit": "mg/dL",
+        "reference_range": "17 - 43"
+      }
+    ]
+  },
+  {
+    "report_id": "P2_R3",
+    "patient_key": "P2",
+    "patient_name_printed": "Mr. Vikram Malhotra",
+    "report_date": "2026-03-12",
+    "report_type": "LIPID_PANEL",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Arvind Saxena",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P2_R3.pdf",
+      "scan": "files/P2_R3_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Fasting Blood Sugar (FBS)",
+        "canonical_name": "Fasting Glucose",
+        "value": 156.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Cholesterol Total",
+        "canonical_name": "Total Cholesterol",
+        "value": 232.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglyceride",
+        "canonical_name": "Triglycerides",
+        "value": 245.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL-C",
+        "canonical_name": "HDL Cholesterol",
+        "value": 38.0,
+        "unit": "mg/dL",
+        "reference_range": "> 40"
+      },
+      {
+        "printed_name": "LDL-C",
+        "canonical_name": "LDL Cholesterol",
+        "value": 152.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P2_R4",
+    "patient_key": "P2",
+    "patient_name_printed": "V. Malhotra",
+    "report_date": "2026-06-25",
+    "report_type": "DIABETES",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Arvind Saxena",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P2_R4.pdf",
+      "scan": "files/P2_R4_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Glucose, Fasting",
+        "canonical_name": "Fasting Glucose",
+        "value": 214.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Glucose Post Prandial",
+        "canonical_name": "Postprandial Glucose",
+        "value": 312.0,
+        "unit": "mg/dL",
+        "reference_range": "< 140"
+      },
+      {
+        "printed_name": "HbA1c",
+        "canonical_name": "HbA1c",
+        "value": 10.4,
+        "unit": "%",
+        "reference_range": "4.0 - 5.6"
+      },
+      {
+        "printed_name": "Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 1.18,
+        "unit": "mg/dL",
+        "reference_range": "0.70 - 1.30"
+      },
+      {
+        "printed_name": "Blood Urea",
+        "canonical_name": "Urea",
+        "value": 20.0,
+        "unit": "mg/dL",
+        "reference_range": "17 - 43"
+      }
+    ]
+  },
+  {
+    "report_id": "P2_R5",
+    "patient_key": "P2",
+    "patient_name_printed": "Mr. Vikram Malhotra",
+    "report_date": "2026-10-08",
+    "report_type": "DIABETES",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Arvind Saxena",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P2_R5.pdf",
+      "scan": "files/P2_R5_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Fasting Blood Sugar (FBS)",
+        "canonical_name": "Fasting Glucose",
+        "value": 138.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Post Prandial Blood Sugar (PPBS)",
+        "canonical_name": "Postprandial Glucose",
+        "value": 196.0,
+        "unit": "mg/dL",
+        "reference_range": "< 140"
+      },
+      {
+        "printed_name": "Glycosylated Hemoglobin (HbA1c)",
+        "canonical_name": "HbA1c",
+        "value": 7.8,
+        "unit": "%",
+        "reference_range": "4.0 - 5.6"
+      },
+      {
+        "printed_name": "Serum Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 0.86,
+        "unit": "mg/dL",
+        "reference_range": "0.70 - 1.30"
+      },
+      {
+        "printed_name": "Serum Urea",
+        "canonical_name": "Urea",
+        "value": 30.0,
+        "unit": "mg/dL",
+        "reference_range": "17 - 43"
+      }
+    ]
+  },
+  {
+    "report_id": "P3_R1",
+    "patient_key": "P3",
+    "patient_name_printed": "Suresh Nair",
+    "report_date": "2025-09-24",
+    "report_type": "LIPID_PANEL",
+    "lab_name": "Mandala Path Labs",
+    "doctor": "Dr. Pradeep Krishnan",
+    "layout": "C",
+    "files": {
+      "pdf": "files/P3_R1.pdf",
+      "scan": "files/P3_R1_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Fasting Plasma Glucose (FPG)",
+        "canonical_name": "Fasting Glucose",
+        "value": 4.9,
+        "unit": "mmol/L",
+        "reference_range": "3.9 - 5.6"
+      },
+      {
+        "printed_name": "Serum Cholesterol",
+        "canonical_name": "Total Cholesterol",
+        "value": 262.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglycerides (TG)",
+        "canonical_name": "Triglycerides",
+        "value": 210.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL",
+        "canonical_name": "HDL Cholesterol",
+        "value": 36.0,
+        "unit": "mg/dL",
+        "reference_range": "> 40"
+      },
+      {
+        "printed_name": "LDL",
+        "canonical_name": "LDL Cholesterol",
+        "value": 184.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P3_R2",
+    "patient_key": "P3",
+    "patient_name_printed": "Mr. Suresh Nair",
+    "report_date": "2025-12-05",
+    "report_type": "LIPID_PANEL",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Pradeep Krishnan",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P3_R2.pdf",
+      "scan": "files/P3_R2_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Glucose, Fasting",
+        "canonical_name": "Fasting Glucose",
+        "value": 84.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Total Cholesterol",
+        "canonical_name": "Total Cholesterol",
+        "value": 238.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglycerides",
+        "canonical_name": "Triglycerides",
+        "value": 188.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL Cholesterol",
+        "canonical_name": "HDL Cholesterol",
+        "value": 38.0,
+        "unit": "mg/dL",
+        "reference_range": "> 40"
+      },
+      {
+        "printed_name": "LDL Cholesterol",
+        "canonical_name": "LDL Cholesterol",
+        "value": 161.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P3_R3",
+    "patient_key": "P3",
+    "patient_name_printed": "Mr. Suresh K. Nair",
+    "report_date": "2026-02-27",
+    "report_type": "LIVER_FUNCTION",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Pradeep Krishnan",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P3_R3.pdf",
+      "scan": "files/P3_R3_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Serum Bilirubin",
+        "canonical_name": "Total Bilirubin",
+        "value": 0.8,
+        "unit": "mg/dL",
+        "reference_range": "0.3 - 1.2"
+      },
+      {
+        "printed_name": "Aspartate Aminotransferase (AST)",
+        "canonical_name": "AST",
+        "value": 48.0,
+        "unit": "IU/L",
+        "reference_range": "5 - 40"
+      },
+      {
+        "printed_name": "Alanine Aminotransferase (ALT)",
+        "canonical_name": "ALT",
+        "value": 62.0,
+        "unit": "IU/L",
+        "reference_range": "7 - 45"
+      },
+      {
+        "printed_name": "Cholesterol Total",
+        "canonical_name": "Total Cholesterol",
+        "value": 205.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglyceride",
+        "canonical_name": "Triglycerides",
+        "value": 165.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL-C",
+        "canonical_name": "HDL Cholesterol",
+        "value": 41.0,
+        "unit": "mg/dL",
+        "reference_range": "> 40"
+      },
+      {
+        "printed_name": "LDL-C",
+        "canonical_name": "LDL Cholesterol",
+        "value": 128.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P3_R4",
+    "patient_key": "P3",
+    "patient_name_printed": "Mr. Suresh Nair",
+    "report_date": "2026-06-10",
+    "report_type": "LIPID_PANEL",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Pradeep Krishnan",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P3_R4.pdf",
+      "scan": "files/P3_R4_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Glucose, Fasting",
+        "canonical_name": "Fasting Glucose",
+        "value": 93.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Total Cholesterol",
+        "canonical_name": "Total Cholesterol",
+        "value": 186.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglycerides",
+        "canonical_name": "Triglycerides",
+        "value": 152.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL Cholesterol",
+        "canonical_name": "HDL Cholesterol",
+        "value": 43.0,
+        "unit": "mg/dL",
+        "reference_range": "> 40"
+      },
+      {
+        "printed_name": "LDL Cholesterol",
+        "canonical_name": "LDL Cholesterol",
+        "value": 104.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P3_R5",
+    "patient_key": "P3",
+    "patient_name_printed": "NAIR SURESH",
+    "report_date": "2026-11-19",
+    "report_type": "LIPID_PANEL",
+    "lab_name": "Mandala Path Labs",
+    "doctor": "Dr. Pradeep Krishnan",
+    "layout": "C",
+    "files": {
+      "pdf": "files/P3_R5.pdf",
+      "scan": "files/P3_R5_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Fasting Plasma Glucose (FPG)",
+        "canonical_name": "Fasting Glucose",
+        "value": 4.4,
+        "unit": "mmol/L",
+        "reference_range": "3.9 - 5.6"
+      },
+      {
+        "printed_name": "Serum Cholesterol",
+        "canonical_name": "Total Cholesterol",
+        "value": 168.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglycerides (TG)",
+        "canonical_name": "Triglycerides",
+        "value": 132.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL",
+        "canonical_name": "HDL Cholesterol",
+        "value": 46.0,
+        "unit": "mg/dL",
+        "reference_range": "> 40"
+      },
+      {
+        "printed_name": "LDL",
+        "canonical_name": "LDL Cholesterol",
+        "value": 88.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P4_R1",
+    "patient_key": "P4",
+    "patient_name_printed": "Ms. Kavya Reddy",
+    "report_date": "2025-11-03",
+    "report_type": "CBC",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Ritu Agarwal",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P4_R1.pdf",
+      "scan": "files/P4_R1_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Hemoglobin (Hb)",
+        "canonical_name": "Hemoglobin",
+        "value": 13.1,
+        "unit": "gm/dL",
+        "reference_range": "12.0 - 15.5"
+      },
+      {
+        "printed_name": "Red Blood Cell Count",
+        "canonical_name": "RBC",
+        "value": 4.31,
+        "unit": "million/µL",
+        "reference_range": "3.80 - 4.80"
+      },
+      {
+        "printed_name": "Hematocrit (HCT)",
+        "canonical_name": "Hematocrit",
+        "value": 39.7,
+        "unit": "%",
+        "reference_range": "36.0 - 46.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Volume (MCV)",
+        "canonical_name": "MCV",
+        "value": 92.1,
+        "unit": "fL",
+        "reference_range": "83.0 - 101.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Hemoglobin (MCH)",
+        "canonical_name": "MCH",
+        "value": 30.4,
+        "unit": "pg",
+        "reference_range": "27.0 - 32.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Hemoglobin Concentration (MCHC)",
+        "canonical_name": "MCHC",
+        "value": 33.0,
+        "unit": "g/dL",
+        "reference_range": "31.5 - 34.5"
+      },
+      {
+        "printed_name": "White Blood Cell Count (WBC)",
+        "canonical_name": "WBC",
+        "value": 6.5,
+        "unit": "10³/µL",
+        "reference_range": "4.0 - 11.0"
+      },
+      {
+        "printed_name": "Platelets",
+        "canonical_name": "Platelets",
+        "value": 208.0,
+        "unit": "10³/µL",
+        "reference_range": "150 - 410"
+      }
+    ]
+  },
+  {
+    "report_id": "P4_R2",
+    "patient_key": "P4",
+    "patient_name_printed": "Kavya Reddy",
+    "report_date": "2026-02-09",
+    "report_type": "OTHER",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Ritu Agarwal",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P4_R2.pdf",
+      "scan": "files/P4_R2_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Haemoglobin",
+        "canonical_name": "Hemoglobin",
+        "value": 14.3,
+        "unit": "g/dL",
+        "reference_range": "12.0 - 15.5"
+      },
+      {
+        "printed_name": "Total Leucocyte Count (TLC)",
+        "canonical_name": "WBC",
+        "value": 6510.0,
+        "unit": "/cumm",
+        "reference_range": "4,000 - 11,000"
+      },
+      {
+        "printed_name": "Platelet Count",
+        "canonical_name": "Platelets",
+        "value": 197000.0,
+        "unit": "/cumm",
+        "reference_range": "1,50,000 - 4,10,000"
+      },
+      {
+        "printed_name": "Glucose, Fasting",
+        "canonical_name": "Fasting Glucose",
+        "value": 82.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Total Cholesterol",
+        "canonical_name": "Total Cholesterol",
+        "value": 184.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 0.81,
+        "unit": "mg/dL",
+        "reference_range": "0.60 - 1.10"
+      },
+      {
+        "printed_name": "SGPT (ALT)",
+        "canonical_name": "ALT",
+        "value": 31.0,
+        "unit": "U/L",
+        "reference_range": "7 - 45"
+      },
+      {
+        "printed_name": "TSH",
+        "canonical_name": "TSH",
+        "value": 2.58,
+        "unit": "µIU/mL",
+        "reference_range": "0.40 - 4.50"
+      },
+      {
+        "printed_name": "25-OH Vitamin D",
+        "canonical_name": "Vitamin D",
+        "value": 27.4,
+        "unit": "ng/mL",
+        "reference_range": "30.0 - 100.0"
+      },
+      {
+        "printed_name": "Vitamin B12",
+        "canonical_name": "Vitamin B12",
+        "value": 488.0,
+        "unit": "pg/mL",
+        "reference_range": "211 - 911"
+      }
+    ]
+  },
+  {
+    "report_id": "P4_R3",
+    "patient_key": "P4",
+    "patient_name_printed": "Kavya Reddy",
+    "report_date": "2026-05-21",
+    "report_type": "LIPID_PANEL",
+    "lab_name": "Mandala Path Labs",
+    "doctor": "Dr. Ritu Agarwal",
+    "layout": "C",
+    "files": {
+      "pdf": "files/P4_R3.pdf",
+      "scan": "files/P4_R3_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Fasting Plasma Glucose (FPG)",
+        "canonical_name": "Fasting Glucose",
+        "value": 5.3,
+        "unit": "mmol/L",
+        "reference_range": "3.9 - 5.6"
+      },
+      {
+        "printed_name": "Serum Cholesterol",
+        "canonical_name": "Total Cholesterol",
+        "value": 178.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglycerides (TG)",
+        "canonical_name": "Triglycerides",
+        "value": 103.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL",
+        "canonical_name": "HDL Cholesterol",
+        "value": 61.0,
+        "unit": "mg/dL",
+        "reference_range": "> 50"
+      },
+      {
+        "printed_name": "LDL",
+        "canonical_name": "LDL Cholesterol",
+        "value": 96.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P4_R4",
+    "patient_key": "P4",
+    "patient_name_printed": "Ms. Kavya Reddy",
+    "report_date": "2026-08-30",
+    "report_type": "THYROID",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Ritu Agarwal",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P4_R4.pdf",
+      "scan": "files/P4_R4_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Thyroid Stimulating Hormone (TSH)",
+        "canonical_name": "TSH",
+        "value": 2.14,
+        "unit": "mIU/L",
+        "reference_range": "0.40 - 4.50"
+      },
+      {
+        "printed_name": "Fasting Blood Sugar (FBS)",
+        "canonical_name": "Fasting Glucose",
+        "value": 93.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Cholesterol Total",
+        "canonical_name": "Total Cholesterol",
+        "value": 175.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglyceride",
+        "canonical_name": "Triglycerides",
+        "value": 132.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL-C",
+        "canonical_name": "HDL Cholesterol",
+        "value": 61.0,
+        "unit": "mg/dL",
+        "reference_range": "> 50"
+      },
+      {
+        "printed_name": "LDL-C",
+        "canonical_name": "LDL Cholesterol",
+        "value": 90.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P4_R5",
+    "patient_key": "P4",
+    "patient_name_printed": "K. Reddy",
+    "report_date": "2026-12-02",
+    "report_type": "CBC",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Ritu Agarwal",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P4_R5.pdf",
+      "scan": "files/P4_R5_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Haemoglobin",
+        "canonical_name": "Hemoglobin",
+        "value": 13.4,
+        "unit": "g/dL",
+        "reference_range": "12.0 - 15.5"
+      },
+      {
+        "printed_name": "Total RBC Count",
+        "canonical_name": "RBC",
+        "value": 4.65,
+        "unit": "million/cumm",
+        "reference_range": "3.80 - 4.80"
+      },
+      {
+        "printed_name": "Packed Cell Volume (PCV)",
+        "canonical_name": "Hematocrit",
+        "value": 39.3,
+        "unit": "%",
+        "reference_range": "36.0 - 46.0"
+      },
+      {
+        "printed_name": "MCV",
+        "canonical_name": "MCV",
+        "value": 84.5,
+        "unit": "fL",
+        "reference_range": "83.0 - 101.0"
+      },
+      {
+        "printed_name": "MCH",
+        "canonical_name": "MCH",
+        "value": 28.8,
+        "unit": "pg",
+        "reference_range": "27.0 - 32.0"
+      },
+      {
+        "printed_name": "MCHC",
+        "canonical_name": "MCHC",
+        "value": 34.1,
+        "unit": "g/dL",
+        "reference_range": "31.5 - 34.5"
+      },
+      {
+        "printed_name": "Total Leucocyte Count (TLC)",
+        "canonical_name": "WBC",
+        "value": 6300.0,
+        "unit": "/cumm",
+        "reference_range": "4,000 - 11,000"
+      },
+      {
+        "printed_name": "Platelet Count",
+        "canonical_name": "Platelets",
+        "value": 194000.0,
+        "unit": "/cumm",
+        "reference_range": "1,50,000 - 4,10,000"
+      }
+    ]
+  },
+  {
+    "report_id": "P5_R1",
+    "patient_key": "P5",
+    "patient_name_printed": "Mrs. Meera Joshi",
+    "report_date": "2025-10-15",
+    "report_type": "THYROID",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Sanjay Deshpande",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P5_R1.pdf",
+      "scan": "files/P5_R1_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "TSH",
+        "canonical_name": "TSH",
+        "value": 7.21,
+        "unit": "µIU/mL",
+        "reference_range": "0.40 - 4.50"
+      },
+      {
+        "printed_name": "Glucose, Fasting",
+        "canonical_name": "Fasting Glucose",
+        "value": 84.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Total Cholesterol",
+        "canonical_name": "Total Cholesterol",
+        "value": 214.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglycerides",
+        "canonical_name": "Triglycerides",
+        "value": 160.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL Cholesterol",
+        "canonical_name": "HDL Cholesterol",
+        "value": 54.0,
+        "unit": "mg/dL",
+        "reference_range": "> 50"
+      },
+      {
+        "printed_name": "LDL Cholesterol",
+        "canonical_name": "LDL Cholesterol",
+        "value": 138.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P5_R2",
+    "patient_key": "P5",
+    "patient_name_printed": "Meera Joshi",
+    "report_date": "2026-01-28",
+    "report_type": "THYROID",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Sanjay Deshpande",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P5_R2.pdf",
+      "scan": "files/P5_R2_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Thyroid Stimulating Hormone (TSH)",
+        "canonical_name": "TSH",
+        "value": 12.6,
+        "unit": "mIU/L",
+        "reference_range": "0.40 - 4.50"
+      },
+      {
+        "printed_name": "Fasting Blood Sugar (FBS)",
+        "canonical_name": "Fasting Glucose",
+        "value": 84.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Cholesterol Total",
+        "canonical_name": "Total Cholesterol",
+        "value": 236.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglyceride",
+        "canonical_name": "Triglycerides",
+        "value": 171.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL-C",
+        "canonical_name": "HDL Cholesterol",
+        "value": 62.0,
+        "unit": "mg/dL",
+        "reference_range": "> 50"
+      },
+      {
+        "printed_name": "LDL-C",
+        "canonical_name": "LDL Cholesterol",
+        "value": 156.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P5_R3",
+    "patient_key": "P5",
+    "patient_name_printed": "MEERA JOSHI",
+    "report_date": "2026-03-05",
+    "report_type": "CBC",
+    "lab_name": "Mandala Path Labs",
+    "doctor": "Dr. Sanjay Deshpande",
+    "layout": "C",
+    "files": {
+      "pdf": "files/P5_R3.pdf",
+      "scan": "files/P5_R3_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Haemoglobin (Hb)",
+        "canonical_name": "Hemoglobin",
+        "value": 114.0,
+        "unit": "g/L",
+        "reference_range": "120 - 155"
+      },
+      {
+        "printed_name": "RBC Count",
+        "canonical_name": "RBC",
+        "value": 3.89,
+        "unit": "million/cumm",
+        "reference_range": "3.80 - 4.80"
+      },
+      {
+        "printed_name": "Haematocrit (PCV)",
+        "canonical_name": "Hematocrit",
+        "value": 33.5,
+        "unit": "%",
+        "reference_range": "36.0 - 46.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Volume (MCV)",
+        "canonical_name": "MCV",
+        "value": 86.0,
+        "unit": "fL",
+        "reference_range": "83.0 - 101.0"
+      },
+      {
+        "printed_name": "Mean Corpuscular Haemoglobin (MCH)",
+        "canonical_name": "MCH",
+        "value": 29.3,
+        "unit": "pg",
+        "reference_range": "27.0 - 32.0"
+      },
+      {
+        "printed_name": "MCHC",
+        "canonical_name": "MCHC",
+        "value": 34.1,
+        "unit": "g/dL",
+        "reference_range": "31.5 - 34.5"
+      },
+      {
+        "printed_name": "Total Leukocyte Count (TLC)",
+        "canonical_name": "WBC",
+        "value": 6670.0,
+        "unit": "cells/cumm",
+        "reference_range": "4,000 - 11,000"
+      },
+      {
+        "printed_name": "Platelet Count (PLT)",
+        "canonical_name": "Platelets",
+        "value": 2.18,
+        "unit": "lakhs/cumm",
+        "reference_range": "1.50 - 4.10"
+      }
+    ]
+  },
+  {
+    "report_id": "P5_R4",
+    "patient_key": "P5",
+    "patient_name_printed": "Mrs. Meera Joshi",
+    "report_date": "2026-05-14",
+    "report_type": "THYROID",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Sanjay Deshpande",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P5_R4.pdf",
+      "scan": "files/P5_R4_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "TSH",
+        "canonical_name": "TSH",
+        "value": 5.08,
+        "unit": "µIU/mL",
+        "reference_range": "0.40 - 4.50"
+      },
+      {
+        "printed_name": "Glucose, Fasting",
+        "canonical_name": "Fasting Glucose",
+        "value": 84.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Total Cholesterol",
+        "canonical_name": "Total Cholesterol",
+        "value": 205.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglycerides",
+        "canonical_name": "Triglycerides",
+        "value": 136.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL Cholesterol",
+        "canonical_name": "HDL Cholesterol",
+        "value": 62.0,
+        "unit": "mg/dL",
+        "reference_range": "> 50"
+      },
+      {
+        "printed_name": "LDL Cholesterol",
+        "canonical_name": "LDL Cholesterol",
+        "value": 128.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P5_R5",
+    "patient_key": "P5",
+    "patient_name_printed": "M. Joshi",
+    "report_date": "2026-09-03",
+    "report_type": "THYROID",
+    "lab_name": "Mandala Path Labs",
+    "doctor": "Dr. Sanjay Deshpande",
+    "layout": "C",
+    "files": {
+      "pdf": "files/P5_R5.pdf",
+      "scan": "files/P5_R5_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Thyroid Stimulating Hormone (TSH)",
+        "canonical_name": "TSH",
+        "value": 2.62,
+        "unit": "µIU/mL",
+        "reference_range": "0.40 - 4.50"
+      },
+      {
+        "printed_name": "Fasting Plasma Glucose (FPG)",
+        "canonical_name": "Fasting Glucose",
+        "value": 5.0,
+        "unit": "mmol/L",
+        "reference_range": "3.9 - 5.6"
+      },
+      {
+        "printed_name": "Serum Cholesterol",
+        "canonical_name": "Total Cholesterol",
+        "value": 188.0,
+        "unit": "mg/dL",
+        "reference_range": "< 200"
+      },
+      {
+        "printed_name": "Triglycerides (TG)",
+        "canonical_name": "Triglycerides",
+        "value": 90.0,
+        "unit": "mg/dL",
+        "reference_range": "< 150"
+      },
+      {
+        "printed_name": "HDL",
+        "canonical_name": "HDL Cholesterol",
+        "value": 64.0,
+        "unit": "mg/dL",
+        "reference_range": "> 50"
+      },
+      {
+        "printed_name": "LDL",
+        "canonical_name": "LDL Cholesterol",
+        "value": 110.0,
+        "unit": "mg/dL",
+        "reference_range": "< 100"
+      }
+    ]
+  },
+  {
+    "report_id": "P6_R1",
+    "patient_key": "P6",
+    "patient_name_printed": "Mr. Harish Kulkarni",
+    "report_date": "2025-09-02",
+    "report_type": "KIDNEY_FUNCTION",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Meenakshi Pillai",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P6_R1.pdf",
+      "scan": "files/P6_R1_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Serum Urea",
+        "canonical_name": "Urea",
+        "value": 38.0,
+        "unit": "mg/dL",
+        "reference_range": "17 - 43"
+      },
+      {
+        "printed_name": "Blood Urea Nitrogen (BUN)",
+        "canonical_name": "BUN",
+        "value": 17.8,
+        "unit": "mg/dL",
+        "reference_range": "7.0 - 20.0"
+      },
+      {
+        "printed_name": "Serum Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 1.21,
+        "unit": "mg/dL",
+        "reference_range": "0.70 - 1.30"
+      },
+      {
+        "printed_name": "Serum Uric Acid",
+        "canonical_name": "Uric Acid",
+        "value": 6.8,
+        "unit": "mg/dL",
+        "reference_range": "3.5 - 7.2"
+      },
+      {
+        "printed_name": "Serum Sodium",
+        "canonical_name": "Sodium",
+        "value": 138.0,
+        "unit": "mmol/L",
+        "reference_range": "136 - 145"
+      },
+      {
+        "printed_name": "Serum Potassium",
+        "canonical_name": "Potassium",
+        "value": 4.6,
+        "unit": "mmol/L",
+        "reference_range": "3.5 - 5.1"
+      },
+      {
+        "printed_name": "Serum Chloride",
+        "canonical_name": "Chloride",
+        "value": 101.0,
+        "unit": "mmol/L",
+        "reference_range": "98 - 107"
+      }
+    ]
+  },
+  {
+    "report_id": "P6_R2",
+    "patient_key": "P6",
+    "patient_name_printed": "Harish Kulkarni",
+    "report_date": "2025-12-22",
+    "report_type": "METABOLIC_PANEL",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Meenakshi Pillai",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P6_R2.pdf",
+      "scan": "files/P6_R2_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Glucose, Fasting",
+        "canonical_name": "Fasting Glucose",
+        "value": 104.0,
+        "unit": "mg/dL",
+        "reference_range": "70 - 100"
+      },
+      {
+        "printed_name": "Blood Urea",
+        "canonical_name": "Urea",
+        "value": 52.0,
+        "unit": "mg/dL",
+        "reference_range": "17 - 43"
+      },
+      {
+        "printed_name": "Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 1.52,
+        "unit": "mg/dL",
+        "reference_range": "0.70 - 1.30"
+      },
+      {
+        "printed_name": "Uric Acid",
+        "canonical_name": "Uric Acid",
+        "value": 7.6,
+        "unit": "mg/dL",
+        "reference_range": "3.5 - 7.2"
+      },
+      {
+        "printed_name": "Sodium (Na+)",
+        "canonical_name": "Sodium",
+        "value": 143.0,
+        "unit": "mEq/L",
+        "reference_range": "136 - 145"
+      },
+      {
+        "printed_name": "Potassium (K+)",
+        "canonical_name": "Potassium",
+        "value": 5.0,
+        "unit": "mEq/L",
+        "reference_range": "3.5 - 5.1"
+      },
+      {
+        "printed_name": "Chloride (Cl-)",
+        "canonical_name": "Chloride",
+        "value": 103.0,
+        "unit": "mEq/L",
+        "reference_range": "98 - 107"
+      },
+      {
+        "printed_name": "Bilirubin Total",
+        "canonical_name": "Total Bilirubin",
+        "value": 0.7,
+        "unit": "mg/dL",
+        "reference_range": "0.3 - 1.2"
+      },
+      {
+        "printed_name": "SGOT (AST)",
+        "canonical_name": "AST",
+        "value": 27.0,
+        "unit": "U/L",
+        "reference_range": "5 - 40"
+      },
+      {
+        "printed_name": "SGPT (ALT)",
+        "canonical_name": "ALT",
+        "value": 32.0,
+        "unit": "U/L",
+        "reference_range": "7 - 45"
+      }
+    ]
+  },
+  {
+    "report_id": "P6_R3",
+    "patient_key": "P6",
+    "patient_name_printed": "KULKARNI HARISH",
+    "report_date": "2026-04-08",
+    "report_type": "KIDNEY_FUNCTION",
+    "lab_name": "Mandala Path Labs",
+    "doctor": "Dr. Meenakshi Pillai",
+    "layout": "C",
+    "files": {
+      "pdf": "files/P6_R3.pdf",
+      "scan": "files/P6_R3_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Urea",
+        "canonical_name": "Urea",
+        "value": 68.0,
+        "unit": "mg/dL",
+        "reference_range": "17 - 43"
+      },
+      {
+        "printed_name": "BUN",
+        "canonical_name": "BUN",
+        "value": 31.8,
+        "unit": "mg/dL",
+        "reference_range": "7.0 - 20.0"
+      },
+      {
+        "printed_name": "Serum Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 168.0,
+        "unit": "µmol/L",
+        "reference_range": "62 - 115"
+      },
+      {
+        "printed_name": "Uric Acid",
+        "canonical_name": "Uric Acid",
+        "value": 8.1,
+        "unit": "mg/dL",
+        "reference_range": "3.5 - 7.2"
+      },
+      {
+        "printed_name": "Sodium (Na)",
+        "canonical_name": "Sodium",
+        "value": 142.0,
+        "unit": "mmol/L",
+        "reference_range": "136 - 145"
+      },
+      {
+        "printed_name": "Potassium (K)",
+        "canonical_name": "Potassium",
+        "value": 5.4,
+        "unit": "mmol/L",
+        "reference_range": "3.5 - 5.1"
+      },
+      {
+        "printed_name": "Chloride (Cl)",
+        "canonical_name": "Chloride",
+        "value": 100.0,
+        "unit": "mmol/L",
+        "reference_range": "98 - 107"
+      }
+    ]
+  },
+  {
+    "report_id": "P6_R4",
+    "patient_key": "P6",
+    "patient_name_printed": "Mr. Harish S. Kulkarni",
+    "report_date": "2026-08-17",
+    "report_type": "KIDNEY_FUNCTION",
+    "lab_name": "Saffron Leaf Diagnostics",
+    "doctor": "Dr. Meenakshi Pillai",
+    "layout": "A",
+    "files": {
+      "pdf": "files/P6_R4.pdf",
+      "scan": "files/P6_R4_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Blood Urea",
+        "canonical_name": "Urea",
+        "value": 96.0,
+        "unit": "mg/dL",
+        "reference_range": "17 - 43"
+      },
+      {
+        "printed_name": "BUN",
+        "canonical_name": "BUN",
+        "value": 44.9,
+        "unit": "mg/dL",
+        "reference_range": "7.0 - 20.0"
+      },
+      {
+        "printed_name": "Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 2.74,
+        "unit": "mg/dL",
+        "reference_range": "0.70 - 1.30"
+      },
+      {
+        "printed_name": "Uric Acid",
+        "canonical_name": "Uric Acid",
+        "value": 9.0,
+        "unit": "mg/dL",
+        "reference_range": "3.5 - 7.2"
+      },
+      {
+        "printed_name": "Sodium (Na+)",
+        "canonical_name": "Sodium",
+        "value": 133.0,
+        "unit": "mEq/L",
+        "reference_range": "136 - 145"
+      },
+      {
+        "printed_name": "Potassium (K+)",
+        "canonical_name": "Potassium",
+        "value": 6.8,
+        "unit": "mEq/L",
+        "reference_range": "3.5 - 5.1"
+      },
+      {
+        "printed_name": "Chloride (Cl-)",
+        "canonical_name": "Chloride",
+        "value": 99.0,
+        "unit": "mEq/L",
+        "reference_range": "98 - 107"
+      }
+    ]
+  },
+  {
+    "report_id": "P6_R5",
+    "patient_key": "P6",
+    "patient_name_printed": "Mr. Harish Kulkarni",
+    "report_date": "2026-11-26",
+    "report_type": "KIDNEY_FUNCTION",
+    "lab_name": "Riverstone Clinical Laboratory",
+    "doctor": "Dr. Meenakshi Pillai",
+    "layout": "B",
+    "files": {
+      "pdf": "files/P6_R5.pdf",
+      "scan": "files/P6_R5_scan.jpg"
+    },
+    "tests": [
+      {
+        "printed_name": "Serum Urea",
+        "canonical_name": "Urea",
+        "value": 104.0,
+        "unit": "mg/dL",
+        "reference_range": "17 - 43"
+      },
+      {
+        "printed_name": "Blood Urea Nitrogen (BUN)",
+        "canonical_name": "BUN",
+        "value": 48.6,
+        "unit": "mg/dL",
+        "reference_range": "7.0 - 20.0"
+      },
+      {
+        "printed_name": "Serum Creatinine",
+        "canonical_name": "Creatinine",
+        "value": 3.18,
+        "unit": "mg/dL",
+        "reference_range": "0.70 - 1.30"
+      },
+      {
+        "printed_name": "Serum Uric Acid",
+        "canonical_name": "Uric Acid",
+        "value": 8.4,
+        "unit": "mg/dL",
+        "reference_range": "3.5 - 7.2"
+      },
+      {
+        "printed_name": "Serum Sodium",
+        "canonical_name": "Sodium",
+        "value": 135.0,
+        "unit": "mmol/L",
+        "reference_range": "136 - 145"
+      },
+      {
+        "printed_name": "Serum Potassium",
+        "canonical_name": "Potassium",
+        "value": 5.6,
+        "unit": "mmol/L",
+        "reference_range": "3.5 - 5.1"
+      },
+      {
+        "printed_name": "Serum Chloride",
+        "canonical_name": "Chloride",
+        "value": 101.0,
+        "unit": "mmol/L",
+        "reference_range": "98 - 107"
+      }
+    ]
+  }
+]

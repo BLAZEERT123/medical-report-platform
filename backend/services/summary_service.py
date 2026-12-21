@@ -1,9 +1,14 @@
 """
-Summary Service — LLM generates a rich, scientifically-informed plain-language
-explanation for each flagged lab result.
+Summary service — a plain-language walk-through of one report.
 
-Passes ALL test values to the LLM (not just flagged ones), so it can describe
-the overall clinical picture and contextualise each abnormal finding.
+The LLM is only a narrator here. Everything it may say is handed to it:
+  * each result with the status Python computed (NORMAL/BORDERLINE/...)
+  * what each test measures (the catalog's plain-English description)
+It is told not to add causes, conditions, diagnoses or advice. Questions like
+"why could this be low?" go through the grounded Q&A instead, where every
+statement must cite a MedlinePlus source.
+
+Values that failed source verification are not given to the LLM at all.
 """
 from __future__ import annotations
 
@@ -12,82 +17,56 @@ from typing import List
 
 from langchain_core.prompts import ChatPromptTemplate
 
-from backend.models.report import ReportData, TestResult, TestStatus
+from backend.models.report import ReportData, TestResult
 from backend.services.llm_factory import get_llm
+from backend.services.normalize import DESCRIPTIONS, fmt_num
 
 logger = logging.getLogger(__name__)
 
-
-def _format_all_tests(tests: List[TestResult]) -> str:
-    """Build a structured table of ALL test results with status labels."""
-    lines = ["Test Name | Value | Unit | Reference Range | Status"]
-    lines.append("-" * 70)
-    for t in tests:
-        status_label = t.status.value if hasattr(t.status, "value") else str(t.status)
-        lines.append(
-            f"{t.name} | {t.value} {t.unit} | ref: {t.reference_range} | {status_label}"
-        )
-    return "\n".join(lines)
-
-
 _SYSTEM_PROMPT = """\
-You are a knowledgeable medical assistant producing a detailed, scientifically-informed
-report explanation for a patient. Your response must:
+You explain a lab report to a patient in plain, calm language.
 
-STYLE:
-- Start by greeting the patient by name and briefly summarising the overall picture
-- For EVERY abnormal/critical/borderline finding, write a dedicated paragraph that:
-    a) States the parameter name and the actual measured value
-    b) States the normal reference range and how far off it is
-    c) Explains in plain English what this parameter measures in the body
-    d) Explains the clinical significance of this specific deviation
-       (e.g., what organs/systems are affected, what conditions are associated)
-    e) Names 2–3 common causes of this type of result in plain language
-    f) Mentions what a doctor might investigate or recommend next
-- End with a brief note on normal findings and a closing reminder to consult the doctor
+Use ONLY the facts given. For each result you may say: its name, what the test
+measures (from the description given), the value, the reference range, and the
+status exactly as given. Mention out-of-range results first, then briefly say
+which results were normal.
 
-FORMAT:
-- Plain text paragraphs only — NO HTML, NO markdown, NO bullet points, NO headers
-- Each abnormal finding as its own paragraph separated by a blank line
-- Closing: "Please discuss these results with your doctor before making any health decisions."
+Do NOT: name possible causes, conditions or diseases; predict anything; suggest
+treatment, diet or lifestyle changes; change or recalculate any number; or call
+a result more or less serious than its given status.
 
-IMPORTANT:
-- Include real medical context and science — be specific about values and what they mean
-- Do NOT be vague (e.g. do NOT say just "your cholesterol is high" — explain what
-  LDL/HDL cholesterol does, what a value of 165 vs. the 100 reference range means clinically)
-- You are NOT diagnosing — you are educating the patient about their own numbers
+Write short plain-text paragraphs. No markdown, no headings, no bullet points.
+End with: "Please discuss these results with your doctor."
 """
 
 _HUMAN_PROMPT = """\
 Patient: {patient}
-Report date: {report_date}
-Report type: {report_type}
+Report: {report_type}, dated {report_date}
 
-Complete test results:
-{all_tests}
+Results (status computed by the lab-range rules):
+{results}"""
 
-Write a thorough, medically informative yet patient-friendly explanation of these results.
-"""
+
+def _format_results(tests: List[TestResult]) -> str:
+    lines = []
+    for t in tests:
+        name = t.canonical_name or t.name
+        about = DESCRIPTIONS.get(t.canonical_name or "", "")
+        lines.append(f"- {name}: {fmt_num(t.value)} {t.unit} (reference {t.reference_range or 'not given'})"
+                     f" -> {t.status.value}" + (f"; measures: {about}" if about else ""))
+    return "\n".join(lines)
 
 
 def generate_summary(report: ReportData) -> str:
-    """Generate a detailed scientific + plain-language summary for the full report."""
-    all_tests_text = _format_all_tests(report.tests)
-    llm = get_llm()
-
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", _SYSTEM_PROMPT),
-        ("human", _HUMAN_PROMPT),
-    ])
-
-    chain = prompt | llm
-
-    logger.info("Generating detailed summary for patient '%s'", report.patient)
-
-    response = chain.invoke({
+    """Narrate the already-flagged, verified results of one report."""
+    tests = [t for t in report.tests if t.verified is not False]
+    if not tests:
+        return "No results could be confirmed against the report text, so no summary was written."
+    prompt = ChatPromptTemplate.from_messages([("system", _SYSTEM_PROMPT), ("human", _HUMAN_PROMPT)])
+    response = (prompt | get_llm()).invoke({
         "patient": report.patient,
-        "report_date": report.report_date,
-        "report_type": report.report_type.value if hasattr(report.report_type, "value") else str(report.report_type),
-        "all_tests": all_tests_text,
+        "report_type": report.report_type.value,
+        "report_date": report.report_date or "unknown date",
+        "results": _format_results(tests),
     })
     return response.content.strip()

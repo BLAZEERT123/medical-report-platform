@@ -1,147 +1,127 @@
-# Medical Report Intelligence Platform
+# MedIntel: ask questions about your lab reports
 
+[![tests](https://github.com/BLAZEERT123/medical-report-platform/actions/workflows/tests.yml/badge.svg)](https://github.com/BLAZEERT123/medical-report-platform/actions/workflows/tests.yml)
 
-A production-quality medical report analysis platform that extracts structured clinical data from uploaded PDFs and images, explains findings in plain language, and answers follow-up questions with grounded, cited responses. It combines information from your personal report data with trusted medical references (like MedlinePlus and WHO).
+Upload a lab report as a PDF or phone photo. MedIntel reads the values, flags what is out of range, tracks changes across reports, and answers questions with a citation for every fact. When the evidence isn't there, it says so.
 
-It exists to help patients quickly understand their medical reports, translating complex medical jargon into easy-to-understand explanations while highlighting critical or abnormal values, without relying on LLMs to make medical decisions.
+**The main design rule: the LLM reads and explains, Python decides.** Every number the LLM extracts is checked against the report text, and flags, unit conversions and trends are computed in code.
+
+![A grounded answer with its evidence](docs/screenshots/qa-grounded.png)
+
+## Results
+
+Measured on 30 synthetic lab reports (6 fictional patients, 3 lab layouts, 197 values) with `gemini-3.1-flash-lite`. The blind questions were written without access to the retrieval code or the development questions.
+
+| What | Result |
+|---|---|
+| Lab values read correctly, digital PDFs | **197 / 197** |
+| Lab values read correctly, noisy photos not used for tuning | **194 / 197 (98.5%)** |
+| Right evidence in the top 3, 60 blind questions | **93.3%** |
+| Unanswerable questions refused, 20 blind questions | **95%** |
+| Correct value quoted, 60 blind questions | **86.7%** |
+| Citations to evidence that was never retrieved | **0** |
+
+**Why hybrid search?** Recall@3 on the same 60 blind questions:
+
+| Vector only | BM25 only | Hybrid | Hybrid + query intent |
+|---|---|---|---|
+| 68.3% | 76.7% | 86.7% | **93.3%** |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[PDF or photo] --> B{Has its own text?}
+    B -- yes --> C[pypdf]
+    B -- no --> D[Straighten, remove table lines, Tesseract OCR]
+    C --> E[LLM extracts values as JSON]
+    D --> E
+    E --> F[Python verifies each value, unit and range against the text]
+    F --> G[Standard names and units, flags, trends]
+    G --> H[(SQLite)]
+    G --> I[(Chroma: one chunk per test result)]
+    M[MedlinePlus pages] --> R[(Chroma: medical references)]
+
+    Q[Question] --> S[Hybrid search: vectors + BM25, merged by rank]
+    I --> S
+    R --> S
+    S --> T{Relevant evidence?}
+    T -- no --> U[Refuse]
+    T -- yes --> V[LLM answers from numbered evidence only]
+    V --> W[Python checks citations and numbers]
+```
+
+- **Verification.** A value counts only if it appears after that test's name in the source text and isn't just a copy of the reference range. Unverified values are shown with a warning and left out of search and trends.
+- **Units.** `Hb 64 g/L` and `Hb 6.4 g/dL` become the same measurement, so trends work across labs. Indian formats such as `lakhs/cumm` and `1,50,000` are supported.
+- **Hybrid retrieval.** Embeddings match meaning ("sugar levels"), BM25 matches exact terms ("HbA1c"). [Reciprocal Rank Fusion](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) merges the two lists by rank. Simple rules handle time, such as "latest", "in March 2026" or "over time".
+- **Grounding.** Weak evidence means no LLM call. Otherwise the model must cite evidence ids, and an answer is marked grounded only if its citations exist and its numbers appear in the cited text.
+- **Patient isolation.** Search, trends and the visit brief are filtered by patient profile.
 
 ## Screenshots
 
-![Platform Overview](frontend-web/src/assets/hero.png)
-*(A quick look at the MedIntel platform)*
+| | |
+|---|---|
+| ![Critical value detected](docs/screenshots/upload.png) | ![Extracted tests](docs/screenshots/results-table.png) |
+| ![Refusing to guess](docs/screenshots/qa-refused.png) | ![Trends](docs/screenshots/trends.png) |
 
-> **Note:** For a complete visual experience, you can add more screenshots of the Q&A interface and the Longitudinal Trends dashboard here.
+## Run it
 
-## Table of Contents
-- [Features](#features)
-- [Architecture](#architecture)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Usage](#usage)
-- [Tests](#tests)
-- [License](#license)
-- [Acknowledgments](#acknowledgments)
+You need a [Gemini API key](https://aistudio.google.com). Embeddings run locally.
 
-## Features
-
-- **OCR + Extraction:** Uses Tesseract OCR and LangChain to reliably extract structured data (JSON) from medical reports.
-- **Rule-based Flagging:** Uses pure Python logic (not LLMs) to accurately flag results as NORMAL, BORDERLINE, ABNORMAL, or CRITICAL.
-- **Plain-language Summary:** An LLM narrates and explains pre-computed flagged findings in easy-to-understand language.
-- **Hybrid RAG Q&A:** Retrieves context from a personal report store and a medical reference store (MedlinePlus/WHO) to answer questions.
-- **Longitudinal Trend Analysis:** Track changes in your biomarker levels (like HbA1c, Cholesterol, etc.) across multiple reports over time using interactive visualizations.
-- **Retrieval Inspector:** See the exact chunks retrieved from both vector stores before the LLM generates an answer.
-- **Citation Grounding:** Every generated answer cites its sources inline.
-- **Guardrails:** Refuses to answer if no context is found, ensuring it doesn't hallucinate medical advice.
-
-## Architecture
-The platform is split into a robust FastAPI Python backend and a modern React Vite frontend. 
-Data is extracted using OCR, parsed via LangChain, and queried using ChromaDB for Retrieval-Augmented Generation (RAG).
-
-## Installation
-
-### Prerequisites
-- **Python 3.10+**
-- **Node.js 18+** & **npm**
-- **Tesseract OCR:** 
-  - Windows: [Download installer](https://github.com/UB-Mannheim/tesseract/wiki)
-  - Linux: `sudo apt install tesseract-ocr`
-  - macOS: `brew install tesseract`
-- **Poppler** (for PDF support):
-  - Windows: [Download binaries](https://github.com/oschwartz10612/poppler-windows/releases) and add `bin/` to PATH.
-  - Linux: `sudo apt install poppler-utils`
-  - macOS: `brew install poppler`
-
-### Setup Instructions
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/BLAZEERT123/medical-report-platform.git
-   cd medical-report-platform
-   ```
-
-2. **Setup the Backend:**
-   ```bash
-   # Create and activate virtual environment (optional but recommended)
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   
-   # Install dependencies
-   pip install -r requirements.txt
-   ```
-
-3. **Setup the Frontend:**
-   ```bash
-   cd frontend-web
-   npm install
-   ```
-
-## Configuration
-
-1. Copy the example environment file in the root directory:
-   ```bash
-   cp .env.example .env
-   ```
-
-2. Edit the `.env` file with your configuration:
-   ```env
-   # Required for LLM usage
-   OPENAI_API_KEY=sk-your-openai-api-key
-   
-   # Or use 'local' to avoid OpenAI costs for embeddings
-   EMBEDDING_PROVIDER=local
-   
-   # Model selection (e.g. gpt-4o-mini)
-   LLM_MODEL=gpt-4o-mini
-   
-   # OCR threshold below which a warning is displayed
-   OCR_CONFIDENCE_THRESHOLD=70
-   ```
-
-## Usage
-
-You can easily get both the backend and frontend running using the available tools, or manually via the terminal.
-
-### 1. Initialize reference data (First time only)
-Generate synthetic reports and index reference corpora so the RAG has data to search against.
 ```bash
-# From project root
-python scripts/generate_sample_reports.py
+git clone https://github.com/BLAZEERT123/medical-report-platform.git
+cd medical-report-platform
+cp .env.example .env          # add your GEMINI_API_KEY
+docker compose up --build     # then open http://localhost:5173
+```
+
+The first start takes a few minutes: it downloads the reference pages and builds the index. To try it without a real report, run `python scripts/generate_eval_dataset.py` and upload a file from `eval/dataset/files/`.
+
+<details>
+<summary>Run without Docker</summary>
+
+Needs Python 3.13, Node 24, [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) and [Poppler](https://github.com/oschwartz10612/poppler-windows/releases). If those two aren't on your PATH, set `TESSERACT_CMD` and `POPPLER_PATH` in `.env`.
+
+```bash
+python -m venv venv
+source venv/bin/activate      # Windows: venv\Scripts\activate
+pip install -r requirements.txt
 python scripts/index_reference_corpus.py
-```
+python -m uvicorn backend.main:app --port 8000
 
-### 2. Start the Backend
+# in a second terminal
+cd frontend-web && npm install && npm run dev
+```
+</details>
+
+## Reproduce the numbers
+
 ```bash
-# From project root
-python -m backend.main
-# The API will be available at http://localhost:8000
-# Interactive docs at http://localhost:8000/docs
+python -m pytest -q
+python scripts/generate_eval_dataset.py
+python scripts/index_reference_corpus.py
+python scripts/eval_retrieval.py --questions qa_heldout_v2.json     # no LLM calls
+python scripts/eval_extraction.py --fresh-photos                    # ~30 LLM calls
+python scripts/eval_qa.py --questions qa_heldout_v2.json            # ~80 LLM calls
 ```
 
-### 3. Start the Frontend
-In a new terminal window:
-```bash
-cd frontend-web
-npm run dev
-# The React UI will be available at http://localhost:5173
-```
+Saved results are in [eval/results](eval/results), and the dataset is described in [eval/dataset](eval/dataset/README.md).
 
-Open the frontend URL in your browser, upload a PDF/Image of a medical report, and explore the extracted data, summary, and Q&A features.
+## Limitations
 
-## Tests
+- The reports are synthetic. Accuracy on real reports has not been measured.
+- "2 months back" can return a real result from the wrong date. "Last month" and "March 2026" work.
+- Very short or Hinglish questions are sometimes refused.
+- If OCR itself misreads a digit, verification can't catch it, because it compares against the OCR text.
+- This is a local demo with no login. Report text is sent to the LLM provider, so don't upload real medical data unless you're comfortable with that.
+- It explains reports and does not give medical advice.
 
-To run the unit tests for the rule-based flagging logic:
-```bash
-# From project root
-pytest tests/test_flagging.py -v
-```
+## Stack
 
-## Contributing
-We welcome contributions! Feel free to open issues or submit pull requests for enhancements, bug fixes, or new features.
+FastAPI, LangChain, Gemini, ChromaDB, BM25, sentence-transformers, SQLite, Pandas, Tesseract, React, Docker.
 
-## License
-This project is licensed under the MIT License.
+## Credits
 
-## Acknowledgments
-- Tesseract OCR for text extraction
-- Streamlit (previous UI iteration) and React (current UI)
-- LangChain for RAG workflows
+Reference content comes from [MedlinePlus](https://medlineplus.gov), U.S. National Library of Medicine. The follow-up question rewriting was inspired by [Medical-RAG-Chatbot](https://github.com/Ratnesh-181998/Medical-RAG-Chatbot).
+
+[MIT License](LICENSE)
