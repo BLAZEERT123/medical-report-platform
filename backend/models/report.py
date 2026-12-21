@@ -45,6 +45,10 @@ class TestResult(BaseModel):
         default=TestStatus.UNKNOWN,
         description="Flagging status — do NOT set this; it is determined by rule-based logic",
     )
+    # Filled in by Python after extraction (never by the LLM)
+    canonical_name: Optional[str] = None   # e.g. "Hb" -> "Hemoglobin"
+    value_std: Optional[float] = None      # value converted to the standard unit
+    unit_std: Optional[str] = None
 
 
 class ReportData(BaseModel):
