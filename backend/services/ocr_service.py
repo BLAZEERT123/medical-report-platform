@@ -19,8 +19,9 @@ from backend.utils.timing import timed
 
 logger = logging.getLogger(__name__)
 
-# Set explicit path so pytesseract works even if Tesseract is not in PATH
-pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+# Optional explicit binary path (TESSERACT_CMD in .env); otherwise Tesseract is found on PATH
+if get_settings().tesseract_cmd:
+    pytesseract.pytesseract.tesseract_cmd = get_settings().tesseract_cmd
 
 # ── Try to import pdf2image; gracefully degrade if poppler is not installed ──
 try:
@@ -104,12 +105,8 @@ def extract_text_from_file(
                 "pdf2image is not installed or poppler is missing. "
                 "Please install poppler and retry."
             )
-        # Find Poppler — check the bundled location first, then fall back to PATH
-        import shutil
-        _POPPLER_BUNDLED = r"C:\Users\aksha\.gemini\antigravity\scratch\poppler\poppler-26.02.0\Library\bin"
-        poppler_path = _POPPLER_BUNDLED if Path(_POPPLER_BUNDLED).exists() else None
-
-        pages = convert_from_bytes(file_bytes, dpi=300, poppler_path=poppler_path)
+        # POPPLER_PATH in .env if Poppler is not on PATH (common on Windows)
+        pages = convert_from_bytes(file_bytes, dpi=300, poppler_path=settings.poppler_path or None)
         for page_img in pages:
             t, c = _ocr_image(page_img)
             texts.append(t)

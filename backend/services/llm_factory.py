@@ -26,10 +26,8 @@ class GeminiRestEmbeddings(Embeddings):
     def __init__(self, api_key: str, model: str = "text-embedding-004"):
         self.api_key = api_key
         self.model = model
-        self.url = (
-            f"https://generativelanguage.googleapis.com/v1"
-            f"/models/{model}:embedContent?key={api_key}"
-        )
+        # Key goes in a header, not the URL, so it never shows up in logs
+        self.url = f"https://generativelanguage.googleapis.com/v1/models/{model}:embedContent"
 
     def _embed_one(self, text: str, retries: int = 4) -> list:
         """Embed one text chunk, with exponential backoff retry on 5xx errors."""
@@ -38,6 +36,7 @@ class GeminiRestEmbeddings(Embeddings):
                 resp = _requests.post(
                     self.url,
                     json={"content": {"parts": [{"text": text[:8000]}]}},
+                    headers={"x-goog-api-key": self.api_key},
                     timeout=60,
                 )
                 if resp.ok:
@@ -95,7 +94,7 @@ def get_llm():
     elif settings.llm_provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
         return ChatAnthropic(
-            model="claude-haiku-20240307",
+            model=settings.llm_model,
             anthropic_api_key=settings.anthropic_api_key,
             temperature=0.2,
             max_tokens=4096,

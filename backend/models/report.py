@@ -123,7 +123,7 @@ class QAResponse(BaseModel):
     reference_chunks: List[RetrievedChunk] # from Store B
     answer: str
     refused: bool = False   # True if no relevant context found
-    # ── New fields (inspired by Ratnesh-181998/Medical-RAG-Chatbot) ──
+    # ── Answer metadata ──
     source_citations: List[SourceCitation] = []  # structured citations for UI display
     confidence: str = "Medium"                   # "High" | "Medium" | "Low"
     latency_ms: Optional[int] = None             # end-to-end answer latency in ms

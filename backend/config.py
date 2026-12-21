@@ -20,10 +20,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     llm_provider: str = "gemini"
     llm_model: str = "gemini-2.5-flash"
-    embedding_provider: str = "gemini"  # 'gemini' | 'openai' | 'local'
+    embedding_provider: str = "local"  # 'local' (free, CPU) | 'gemini' | 'openai'
 
-    # OCR
+    # OCR — leave empty to find the binaries on PATH
     ocr_confidence_threshold: float = 70.0
+    tesseract_cmd: str = ""
+    poppler_path: str = ""
 
     # Database
     sqlite_db_path: str = "./data/reports.db"
