@@ -24,10 +24,10 @@
     },
     "hybrid+intent": {
       "n": 60,
-      "recall@1": 0.633,
+      "recall@1": 0.683,
       "recall@3": 0.933,
       "recall@5": 0.95,
-      "mrr": 0.783
+      "mrr": 0.807
     }
   },
   "by_question_type": {
@@ -55,10 +55,10 @@
       },
       "hybrid+intent": {
         "n": 45,
-        "recall@1": 0.6,
+        "recall@1": 0.667,
         "recall@3": 0.956,
         "recall@5": 0.978,
-        "mrr": 0.775
+        "mrr": 0.808
       }
     },
     "trend": {
@@ -93,10 +93,10 @@
     }
   },
   "latency_ms_p50": {
-    "dense": 19.0,
-    "bm25": 19.8,
-    "hybrid": 23.5,
-    "hybrid+intent": 23.2
+    "dense": 18.3,
+    "bm25": 18.4,
+    "hybrid": 22.4,
+    "hybrid+intent": 22.4
   },
   "final_config_misses_outside_top3": [
     {

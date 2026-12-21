@@ -177,15 +177,31 @@ def parse_intent(query: str, today: Optional[date] = None) -> Intent:
     return Intent(month=month, latest=bool(_LATEST.search(q)), trend=bool(_TREND.search(q)))
 
 
-def _keep_newest_per_test(hits: List[Hit]) -> List[Hit]:
-    """For "latest" questions: drop older rows of a test when a newer one was retrieved."""
-    newest: Dict[str, str] = {}
+def _use_newest_rows(hits: List[Hit], collection, patient_id: int) -> List[Hit]:
+    """For "latest" questions: replace every retrieved test row with the patient's
+    actual newest row for that test. We look the newest one up directly, because with
+    many reports it may not be among the search results — and presenting an older
+    value as the latest would be a wrong answer, not just a weaker one."""
+    rows = collection.get(where={"$and": [{"patient_id": patient_id}, {"kind": "test"}]},
+                          include=["documents", "metadatas"])
+    newest: Dict[str, tuple] = {}
+    for doc_id, text, meta in zip(rows["ids"], rows["documents"], rows["metadatas"]):
+        key = (meta.get("report_date", ""), meta.get("report_id", 0))
+        if meta["test"] not in newest or key > newest[meta["test"]][0]:
+            newest[meta["test"]] = (key, doc_id, text, meta)
+
+    result: List[Hit] = []
+    seen = set()
     for h in hits:
         if h.metadata.get("kind") == "test":
-            t, d = h.metadata.get("test"), h.metadata.get("report_date", "")
-            newest[t] = max(newest.get(t, ""), d)
-    return [h for h in hits if h.metadata.get("kind") != "test"
-            or h.metadata.get("report_date") == newest[h.metadata.get("test")]]
+            test = h.metadata["test"]
+            if test in seen:
+                continue
+            seen.add(test)
+            _, doc_id, text, meta = newest[test]
+            h = Hit(id=doc_id, text=text, metadata=meta, similarity=h.similarity, score=h.score)
+        result.append(h)
+    return result
 
 
 @timed("search_reports")
@@ -208,7 +224,7 @@ def search_reports(query: str, patient_id: int, top_k: int = 5, mode: Mode = "hy
     if not hits:
         hits = search(col, query, pool, mode, where=patient)
     if intent.latest and not intent.month:
-        hits = _keep_newest_per_test(hits)
+        hits = _use_newest_rows(hits, col, patient_id)
     if intent.trend:            # computed trend facts first (stable sort keeps search order)
         hits = sorted(hits, key=lambda h: h.metadata.get("kind") != "trend")
     return hits[:top_k]

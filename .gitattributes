@@ -1,0 +1,3 @@
+# Same line endings everywhere, so Docker layers stay cached across branch switches
+* text=auto eol=lf
+*.png binary

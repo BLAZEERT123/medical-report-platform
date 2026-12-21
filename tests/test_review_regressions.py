@@ -277,3 +277,23 @@ def test_a_hung_llm_call_is_retried_once(monkeypatch):
         assert llm_factory.get_llm().invoke("hi") == "ok" and len(calls) == 2
     finally:
         llm_factory.get_llm.cache_clear()
+
+
+def test_latest_uses_the_newest_row_even_if_search_missed_it():
+    """Live-use bug: the July value was not in the search results, so April's was called latest."""
+    from backend.services.retrieval import Hit, _use_newest_rows
+
+    def meta(date, rid, test="Hemoglobin"):
+        return {"kind": "test", "test": test, "report_date": date, "report_id": rid, "patient_id": 1}
+
+    class FakeCollection:
+        def get(self, where, include):
+            assert {"patient_id": 1} in where["$and"]
+            return {"ids": ["apr", "jul", "jan"], "documents": ["8.6", "12.4", "9.3"],
+                    "metadatas": [meta("2026-04-02", 2), meta("2026-07-15", 3), meta("2026-01-14", 1)]}
+
+    header = Hit("h", "CBC report", {"kind": "header"}, 0.5, 0.1)
+    hits = [Hit("apr", "8.6", meta("2026-04-02", 2), 0.6, 0.3), header,
+            Hit("jan", "9.3", meta("2026-01-14", 1), 0.6, 0.2)]
+    out = _use_newest_rows(hits, FakeCollection(), 1)
+    assert [h.id for h in out] == ["jul", "h"]
