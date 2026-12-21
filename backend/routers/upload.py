@@ -8,6 +8,10 @@ Pipeline for one uploaded file:
   4. Source verification + normalization + rule-based flagging (pure Python, no LLM)
   5. Plain-language summary (LLM narrates the already-computed flags)
   6. Persist to SQLite, then index the patient's results and recomputed trends
+     (if indexing fails, the save is rolled back so the upload can be retried)
+
+Note: this is a local, single-user demo — there is no login. Patient scoping
+protects against mixing data up, not against a malicious client.
 
 Endpoints are plain `def` (not `async def`) on purpose: OCR and LLM calls are
 blocking, and FastAPI runs plain `def` endpoints in a thread pool, so one slow
@@ -19,6 +23,7 @@ import logging
 from typing import List
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from sqlalchemy.exc import IntegrityError
 
 from backend.models.report import ParsedReportResponse, ReportData
 from backend.routers.patients import _require_patient
@@ -76,9 +81,12 @@ def upload_report(patient_id: int = Form(...), file: UploadFile = File(...)):
     # ── 2. Text extraction ────────────────────────────────────────────────────
     try:
         ocr_result = ocr_service.extract_text_from_file(file_bytes, filename)
+    except ocr_service.TooManyPages as exc:
+        raise HTTPException(status_code=413, detail=str(exc))
     except Exception as exc:
         logger.error("OCR failed for '%s': %s", filename, exc)
-        raise HTTPException(status_code=422, detail=f"Text extraction failed: {exc}")
+        raise HTTPException(status_code=422, detail="Could not read text from this file. "
+                                                    "Is it a valid PDF or image?")
     if not ocr_result.text.strip():
         raise HTTPException(status_code=422, detail="No text could be read from this file. "
                                                     "Please upload a clearer image.")
@@ -87,7 +95,8 @@ def upload_report(patient_id: int = Form(...), file: UploadFile = File(...)):
     try:
         structured: ReportData = extraction_service.extract_structured_data(ocr_result.text)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        logger.error("Extraction failed for '%s': %s", filename, exc)
+        raise HTTPException(status_code=422, detail="Could not find lab results in this file.")
 
     # ── 4. Verify against source text, normalize, flag (all deterministic) ───
     verified = verification.verify_report(structured, ocr_result.text)
@@ -101,13 +110,25 @@ def upload_report(patient_id: int = Form(...), file: UploadFile = File(...)):
         summary_text = "Summary unavailable — please review the structured findings below."
 
     # ── 6. Persist + index ────────────────────────────────────────────────────
-    report_id = store_service.save_report(patient_id, sha256, flagged, summary_text)
+    # Save, then index. If indexing fails we undo the save, so the report is never
+    # stored-but-unsearchable and the user can simply upload the file again.
+    try:
+        report_id = store_service.save_report(patient_id, sha256, flagged, summary_text)
+    except IntegrityError:   # the same file was saved by a simultaneous request
+        raise HTTPException(status_code=409, detail={
+            "message": "This file was already uploaded for this patient.",
+            "report_id": store_service.find_duplicate(patient_id, sha256),
+        })
     try:
         chroma_service.index_report(flagged, report_id, patient_id)
         trends = compute_trends(store_service.get_test_history(patient_id))
         chroma_service.index_trends(patient_id, {t["test"]: trend_sentence(t) for t in trends})
     except Exception as exc:
-        logger.warning("Search indexing failed (report is still saved): %s", exc)
+        logger.error("Indexing failed, rolling back report %d: %s", report_id, exc)
+        chroma_service.delete_report_chunks(report_id)
+        store_service.delete_report(report_id)
+        raise HTTPException(status_code=503, detail="The search index is busy. "
+                                                    "Please upload the file again.")
 
     return ParsedReportResponse(
         report_id=report_id,
@@ -119,12 +140,6 @@ def upload_report(patient_id: int = Form(...), file: UploadFile = File(...)):
         urgency=flagging_service.has_critical_values(flagged),
         ocr_warning=ocr_result.warning,
     )
-
-
-@router.get("/", response_model=List[dict])
-def list_reports():
-    """All stored reports (metadata only)."""
-    return store_service.list_reports()
 
 
 @router.get("/metrics", response_model=dict, tags=["metrics"])

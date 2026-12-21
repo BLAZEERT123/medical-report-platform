@@ -153,20 +153,22 @@ def _clean_name(raw: str) -> str:
 def match_analyte(raw_name: str) -> Optional[Analyte]:
     """Find the catalog entry for a test name as written on a report.
 
-    Tries the full name, then the name without its bracketed part, then the
-    bracketed part itself: "Hemoglobin (Hb)" -> "hemoglobin" / "hb".
+    Tries the full name first; otherwise the name without its bracketed part and
+    the bracketed part itself: "Haemoglobin (Hb)" -> "haemoglobin" / "hb".
+    If those two point to DIFFERENT tests ("Hemoglobin (HbA1c)"), we return None
+    rather than guess.
     """
     if not raw_name:
         return None
-    candidates = [raw_name]
+    hit = _BY_ALIAS.get(_clean_name(raw_name))
+    if hit:
+        return hit
     m = re.match(r"^(.*?)\((.*?)\)(.*)$", raw_name)
-    if m:
-        candidates += [m.group(1) + m.group(3), m.group(2)]
-    for c in candidates:
-        hit = _BY_ALIAS.get(_clean_name(c))
-        if hit:
-            return hit
-    return None
+    if not m:
+        return None
+    hits = {a.name: a for a in (_BY_ALIAS.get(_clean_name(m.group(1) + m.group(3))),
+                                _BY_ALIAS.get(_clean_name(m.group(2)))) if a}
+    return next(iter(hits.values())) if len(hits) == 1 else None
 
 
 def clean_unit(raw_unit: str) -> str:
@@ -180,6 +182,8 @@ def clean_unit(raw_unit: str) -> str:
     u = re.sub(r"^(lakhs?|lacs?)/", "10^5/", u)
     u = re.sub(r"^x10\^", "10^", u)
     u = u.replace("gm/", "g/").replace("gm%", "g%")
+    if u == "mg%":            # Indian reports: mg% means mg per 100 mL = mg/dL
+        u = "mg/dl"
     return u
 
 
@@ -188,4 +192,4 @@ def to_standard_unit(analyte: Analyte, value: float, raw_unit: str) -> Optional[
     factor = analyte.factors.get(clean_unit(raw_unit))
     if factor is None:
         return None
-    return round(value * factor, 2)
+    return round(value * factor, 6)   # strip float noise only; round for display elsewhere

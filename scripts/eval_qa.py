@@ -48,7 +48,7 @@ def gold_values(q: dict, gt: list[dict]) -> list[float]:
 
 def ask(q: dict, pid: int, cache: ec.LLMCache) -> dict:
     s = get_settings()
-    key = cache.key(s.llm_model, str(pid), q["question"], str(s.min_evidence_similarity))
+    key = cache.key(ec.code_fingerprint(), s.llm_model, str(pid), q["question"])
     hit = cache.get(key)
     if hit:
         return hit

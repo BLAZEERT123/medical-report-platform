@@ -18,6 +18,7 @@ from __future__ import annotations
 import calendar
 import logging
 import re
+from datetime import date
 from dataclasses import dataclass
 from typing import Dict, List, Literal, Optional
 
@@ -124,24 +125,50 @@ def search(collection, query: str, top_k: int = 5, mode: Mode = "hybrid",
 
 _MONTHS = {name.lower(): i for i, name in enumerate(calendar.month_name) if name}
 _MONTHS.update({name.lower(): i for i, name in enumerate(calendar.month_abbr) if name})
-_MONTH_YEAR = re.compile(r"\b(" + "|".join(sorted(_MONTHS, key=len, reverse=True)) + r")\.?\s+(\d{4})\b")
-_LATEST = re.compile(r"\b(latest|most recent|recent|last|current|currently|now|newest)\b")
+_MONTHS["sept"] = 9
+_MONTH_NAMES = "|".join(sorted(_MONTHS, key=len, reverse=True))
+_MONTH_YEAR = re.compile(rf"\b({_MONTH_NAMES})\.?,?\s+(\d{{4}})\b")
+# A month WITHOUT a year needs "in/from/of/during" before it, so "may" the verb is ignored
+_MONTH_ONLY = re.compile(rf"\b(?:in|from|of|during)\s+({_MONTH_NAMES})\b(?!\.?,?\s+\d{{4}})")
+_RELATIVE_MONTH = re.compile(r"\b(this|last|previous)\s+month\b")
+# "last" means latest only when it is not "last week/month/year/3 months/..."
+_LATEST = re.compile(r"\b(latest|most recent|recent|current|currently|now|newest|"
+                     r"last(?!\s+(?:\d+\s+|few\s+|couple\s+of\s+)?(?:weeks?|months?|years?|time)\b))\b")
 _TREND = re.compile(r"\b(trend|trends|over time|change|changed|changing|rising|risen|falling|"
                     r"increas\w*|decreas\w*|better or worse|improv\w*|worsen\w*|progress\w*|"
-                    r"history|across)\b")
+                    r"history|across|compared?|comparison|than before|previous|earlier|"
+                    r"up or down|go(?:ne|ing)? (?:up|down)|come down)\b")
 
 
 @dataclass
 class Intent:
-    month: Optional[str] = None   # "2026-03" when the question names a month and year
+    month: Optional[str] = None   # "2026-03" when the question points at one month
     latest: bool = False          # "latest", "most recent", "now", ...
-    trend: bool = False           # "over time", "rising", "better or worse", ...
+    trend: bool = False           # "over time", "rising", "compared to before", ...
 
 
-def parse_intent(query: str) -> Intent:
+def _shift_month(d: date, back: int) -> str:
+    y, m = divmod(d.year * 12 + d.month - 1 - back, 12)
+    return f"{y}-{m + 1:02d}"
+
+
+def parse_intent(query: str, today: Optional[date] = None) -> Intent:
     q = query.lower()
-    m = _MONTH_YEAR.search(q)
-    month = f"{m.group(2)}-{_MONTHS[m.group(1)]:02d}" if m else None
+    today = today or date.today()
+    month = None
+    if m := _MONTH_YEAR.search(q):
+        month = f"{m.group(2)}-{_MONTHS[m.group(1)]:02d}"
+    elif m := _RELATIVE_MONTH.search(q):
+        month = _shift_month(today, 0 if m.group(1) == "this" else 1)
+    elif m := _MONTH_ONLY.search(q):
+        mon = _MONTHS[m.group(1)]
+        if re.search(r"\blast year\b", q):
+            year = today.year - 1
+        elif re.search(r"\bthis year\b", q):
+            year = today.year
+        else:                                 # most recent past occurrence of that month
+            year = today.year if mon <= today.month else today.year - 1
+        month = f"{year}-{mon:02d}"
     return Intent(month=month, latest=bool(_LATEST.search(q)), trend=bool(_TREND.search(q)))
 
 
@@ -168,7 +195,9 @@ def search_reports(query: str, patient_id: int, top_k: int = 5, mode: Mode = "hy
     intent = parse_intent(query)
     pool = max(top_k * 3, 15)   # over-fetch so the rules below have candidates to work with
     hits: List[Hit] = []
-    if intent.month:            # metadata filter; fall back to all reports if that month is empty
+    # A month filter only makes sense for a question about that one month — not for
+    # "March vs now" comparisons or trend questions, which need every report.
+    if intent.month and not intent.latest and not intent.trend:
         hits = search(col, query, pool, mode,
                       where={"$and": [patient, {"report_month": intent.month}]})
     if not hits:

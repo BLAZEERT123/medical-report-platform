@@ -83,7 +83,7 @@ def human_date(iso: str) -> str:
         d = datetime.strptime(iso, "%Y-%m-%d")
         return f"{d.day} {d.strftime('%B %Y')} ({iso})"
     except (TypeError, ValueError):
-        return iso
+        return iso or "unknown date"
 
 
 def row_chunk_text(t: TestResult, report: ReportData) -> str:
@@ -101,7 +101,8 @@ def row_chunk_text(t: TestResult, report: ReportData) -> str:
 
 
 def report_header_text(report: ReportData) -> str:
-    flagged = [t for t in report.tests if t.status.value in ("BORDERLINE", "ABNORMAL", "CRITICAL")]
+    flagged = [t for t in report.tests if t.status.value in ("BORDERLINE", "ABNORMAL", "CRITICAL")
+               and t.verified is not False]
     flagged_txt = ", ".join(f"{t.canonical_name or t.name} ({t.status.value})" for t in flagged)
     return (f"{report.report_type.value} report dated {human_date(report.report_date)}"
             f"{' from ' + report.lab_name if report.lab_name and report.lab_name != 'Unknown' else ''}"
@@ -139,9 +140,9 @@ def split_paragraphs(text: str, max_chars: int = 900) -> List[str]:
 
 def index_report(report: ReportData, report_id: int, patient_id: int) -> int:
     """Index one header chunk + one chunk per test row into Store A."""
-    source = f"Your {report.report_type.value} report ({report.report_date})"
+    source = f"Your {report.report_type.value} report ({report.report_date or 'date unknown'})"
     base = {"patient_id": patient_id, "report_id": report_id,
-            "report_date": report.report_date, "report_month": report.report_date[:7],
+            "report_date": report.report_date or "", "report_month": (report.report_date or "")[:7],
             "report_type": report.report_type.value,
             "source_name": source}
     texts = [report_header_text(report)]
@@ -159,21 +160,26 @@ def index_report(report: ReportData, report_id: int, patient_id: int) -> int:
     return len(texts)
 
 
+def delete_report_chunks(report_id: int) -> None:
+    report_collection().delete(where={"report_id": report_id})
+
+
 def index_trends(patient_id: int, sentences: dict[str, str]) -> int:
     """Replace this patient's trend chunks ({test name: sentence}) after each upload."""
     col = report_collection()
-    col.delete(where={"$and": [{"patient_id": patient_id}, {"kind": "trend"}]})
-    if not sentences:
-        return 0
     names = list(sentences)
     texts = [sentences[n] for n in names]
+    embeddings = embed_texts(texts) if texts else []   # compute BEFORE deleting old chunks
+    col.delete(where={"$and": [{"patient_id": patient_id}, {"kind": "trend"}]})
+    if not texts:
+        return 0
     col.upsert(
-        ids=[f"p{patient_id}_trend_{re.sub(r'[^a-z0-9]+', '_', n.lower())}" for n in names],
+        ids=[f"p{patient_id}_trend_{i}" for i in range(len(texts))],
         documents=texts,
         metadatas=[{"patient_id": patient_id, "kind": "trend", "test": n,
                     "source_name": f"Your {n} trend (computed)", "report_id": -1}
                    for n in names],
-        embeddings=embed_texts(texts),
+        embeddings=embeddings,
     )
     return len(texts)
 

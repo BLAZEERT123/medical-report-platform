@@ -19,6 +19,12 @@ from backend.utils.timing import timed
 
 logger = logging.getLogger(__name__)
 
+MAX_PAGES = 10   # lab reports are short; caps memory use of 300-dpi rendering
+
+
+class TooManyPages(Exception):
+    pass
+
 # Optional explicit binary path (TESSERACT_CMD in .env); otherwise Tesseract is found on PATH
 if get_settings().tesseract_cmd:
     pytesseract.pytesseract.tesseract_cmd = get_settings().tesseract_cmd
@@ -78,24 +84,24 @@ def extract_text_from_file(
     confidences: list[float] = []
 
     if suffix == ".pdf":
-        # First, try to extract embedded text using pypdf (native, fast, 100% accurate)
+        # Digital PDFs carry their own text: read it directly (fast, exact).
+        # Only if EVERY page has text — a PDF mixing typed and scanned pages
+        # goes to OCR so the scanned pages are not silently skipped.
         try:
             import pypdf
             reader = pypdf.PdfReader(io.BytesIO(file_bytes))
-            pdf_text = []
-            for page in reader.pages:
-                text = page.extract_text()
-                if text:
-                    pdf_text.append(text)
-            
-            if pdf_text and len("".join(pdf_text).strip()) > 50:
-                full_text = "\n\n--- PAGE BREAK ---\n\n".join(pdf_text)
+            if len(reader.pages) > MAX_PAGES:
+                raise TooManyPages(f"PDF has {len(reader.pages)} pages; the limit is {MAX_PAGES}.")
+            pdf_text = [(page.extract_text() or "").strip() for page in reader.pages]
+            if pdf_text and all(len(t) > 20 for t in pdf_text):
                 return OCRResult(
-                    text=full_text,
+                    text="\n\n--- PAGE BREAK ---\n\n".join(pdf_text),
                     confidence=100.0,
                     page_count=len(reader.pages),
                     warning=False,
                 )
+        except TooManyPages:
+            raise
         except Exception as e:
             logger.warning("pypdf extraction failed, falling back to OCR: %s", e)
 
@@ -106,7 +112,8 @@ def extract_text_from_file(
                 "Please install poppler and retry."
             )
         # POPPLER_PATH in .env if Poppler is not on PATH (common on Windows)
-        pages = convert_from_bytes(file_bytes, dpi=300, poppler_path=settings.poppler_path or None)
+        pages = convert_from_bytes(file_bytes, dpi=300, last_page=MAX_PAGES,
+                                   poppler_path=settings.poppler_path or None)
         for page_img in pages:
             t, c = _ocr_image(page_img)
             texts.append(t)

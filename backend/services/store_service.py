@@ -166,6 +166,13 @@ def save_report(patient_id: int, sha256: str, report: ReportData, summary: str) 
     return report_id
 
 
+def delete_report(report_id: int) -> None:
+    """Remove a report and its test rows (used to roll back a failed upload)."""
+    with get_engine().begin() as conn:
+        conn.execute(test_results_table.delete().where(test_results_table.c.report_id == report_id))
+        conn.execute(reports_table.delete().where(reports_table.c.id == report_id))
+
+
 def list_reports(patient_id: Optional[int] = None) -> List[dict]:
     """Report metadata (no raw JSON), newest upload first."""
     q = select(

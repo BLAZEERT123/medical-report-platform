@@ -1,0 +1,151 @@
+"""Regression tests for issues found in the independent code review.
+Each test uses the reviewer's failing input."""
+import pytest
+
+from backend.models.report import ReportData, ReportType, TestResult, TestStatus
+from backend.services.flagging_service import flag_report, parse_range
+from backend.services.normalize import clean_unit, match_analyte
+from backend.services.verification import verify_report
+
+
+def _run(source: str, *tests: TestResult) -> list[TestResult]:
+    report = ReportData(patient="A", report_date="2026-01-01", report_type=ReportType.CBC,
+                        tests=list(tests))
+    return flag_report(verify_report(report, source)).tests
+
+
+def _t(name, value, unit, ref):
+    return TestResult(name=name, value=value, unit=unit, reference_range=ref)
+
+
+# ── Verification: range bounds and exponents must not "verify" a wrong value ──
+
+@pytest.mark.parametrize("source,test,expected", [
+    ("Hemoglobin 12.5 g/dL 13.0 - 17.0", _t("Hemoglobin", 12.5, "g/dL", "13.0-17.0"), True),
+    ("Hemoglobin 12.5 g/dL 13.0 - 17.0", _t("Hemoglobin", 13.0, "g/dL", "13.0-17.0"), False),
+    ("Hemoglobin 12.5 g/dL 13.0 - 17.0", _t("Hemoglobin", 17.0, "g/dL", "13.0-17.0"), False),
+    ("Hemoglobin 13.0 g/dL 13.0 - 17.0", _t("Hemoglobin", 13.0, "g/dL", "13.0-17.0"), True),
+    ("WBC 7.2 10^3/uL 4.0-11.0", _t("WBC", 7.2, "10^3/uL", "4.0-11.0"), True),
+    ("WBC 7.2 10^3/uL 4.0-11.0", _t("WBC", 3, "10^3/uL", "4.0-11.0"), False),
+    ("WBC 7.2 10^3/uL 4.0-11.0", _t("WBC", 10, "10^3/uL", "4.0-11.0"), False),
+    # two tests on one OCR line: each value belongs to the name before it
+    ("Hemoglobin 12.5   WBC 7.2", _t("Hemoglobin", 7.2, "g/dL", ""), False),
+    ("Hemoglobin 12.5   WBC 7.2", _t("Hemoglobin", 12.5, "g/dL", ""), True),
+    ("Hemoglobin 12.5   WBC 7.2", _t("WBC", 7.2, "10^3/uL", ""), True),
+])
+def test_value_verification(source, test, expected):
+    assert _run(source, test)[0].verified is expected
+
+
+# ── Wrong unit / wrong range from the LLM must not create or hide CRITICAL ──
+
+def test_wrong_unit_does_not_create_false_critical():
+    [t] = _run("Hemoglobin 12.5 g/dL 13.0 - 17.0", _t("Hemoglobin", 12.5, "g/L", "13.0-17.0"))
+    assert t.unit_verified is False and t.status != TestStatus.CRITICAL
+
+
+def test_misread_range_does_not_hide_critical():
+    [t] = _run("Potassium 7.2 mmol/L 3.5 - 5.1", _t("Potassium", 7.2, "mmol/L", "3.5-8.1"))
+    assert t.range_verified is False and t.status == TestStatus.CRITICAL
+
+
+def test_correct_unit_and_range_still_flag_critical():
+    [t] = _run("Potassium 7.2 mmol/L 3.5 - 5.1", _t("Potassium", 7.2, "mmol/L", "3.5-5.1"))
+    assert (t.verified, t.unit_verified, t.range_verified) == (True, True, True)
+    assert t.status == TestStatus.CRITICAL
+
+
+# ── Range parsing ──
+
+@pytest.mark.parametrize("ref,expected", [
+    ("4.0-11.0 10^3/uL", (4.0, 11.0)),
+    ("150-410 x10^3/uL", (150.0, 410.0)),
+    ("M: 13-17", (13.0, 17.0)),
+    ("13 - 17 (male)", (13.0, 17.0)),
+    ("Normal: <200", (None, 200.0)),
+    ("Upto 40", (None, 40.0)),
+    ("-2 to 2", (-2.0, 2.0)),
+    ("1.5.2-3", (None, None)),          # malformed: no crash
+])
+def test_parse_range(ref, expected):
+    assert parse_range(ref) == expected
+
+
+def test_mg_percent_is_mg_per_dl():
+    assert clean_unit("mg%") == "mg/dl"
+    [t] = _run("Glucose 30 mg% 70 - 110", _t("Glucose", 30, "mg%", "70-110"))
+    assert t.status == TestStatus.CRITICAL
+
+
+def test_conflicting_name_parts_are_not_guessed():
+    # "Hemoglobin (HbA1c)" — outside says Hemoglobin, bracket says HbA1c
+    assert match_analyte("Hemoglobin (HbA1c)") is None
+    assert match_analyte("Haemoglobin (Hb)").name == "Hemoglobin"
+    assert match_analyte("Glycated Haemoglobin (HbA1c)").name == "HbA1c"
+
+
+# ── Trends ──
+
+def _row(date, name, value, unit, rid, verified=True):
+    from backend.services.flagging_service import normalize_test
+    t = normalize_test(TestResult(name=name, value=value, unit=unit, reference_range=""))
+    return dict(report_id=rid, report_date=date, test_name=name, canonical_name=t.canonical_name,
+                value=value, unit=unit, value_std=t.value_std, unit_std=t.unit_std,
+                reference_range="", status="NORMAL", verified=verified)
+
+
+def test_one_unconvertible_row_does_not_drop_the_trend():
+    from backend.services.trends import compute_trends
+    [t] = compute_trends([_row("2026-01-01", "Hb", 13, "g/dL", 1),
+                          _row("2026-02-01", "Hb", 12, "g/dL", 2),
+                          _row("2026-03-01", "Hb", 11, "gm per dl", 3)])
+    assert [p["value"] for p in t["points"]] == [13, 12]
+
+
+def test_small_values_survive_and_zero_baseline_has_no_percent():
+    from backend.services.trends import compute_trends, trend_sentence
+    [t] = compute_trends([_row("2026-01-01", "TSH", 0.004, "uIU/mL", 1),
+                          _row("2026-02-01", "TSH", 5.0, "uIU/mL", 2)])
+    assert t["first_value"] == 0.004 and t["direction"] == "up"
+    [z] = compute_trends([_row("2026-01-01", "Rare Marker", 0, "x", 1),
+                          _row("2026-02-01", "rare  marker", 2, "x", 2)])   # grouped by name
+    assert z["pct_change"] is None and z["direction"] == "up"
+    assert "%" not in trend_sentence(z)
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("2026-03-14", "2026-03-14"), ("05/03/2026", "2026-03-05"), ("20-Mar-2026", "2026-03-20"),
+    ("20 March 2026", "2026-03-20"), ("Unknown", None), ("", None), (None, None),
+])
+def test_report_dates_are_valid_or_none(raw, expected):
+    assert ReportData(patient="A", report_date=raw, report_type=ReportType.CBC,
+                      tests=[]).report_date == expected
+
+
+# ── Query intent ──
+
+@pytest.mark.parametrize("q,month,latest,trend", [
+    ("What was my HbA1c in March 2026?", "2026-03", False, False),
+    ("platelet count in november last year", "2025-11", False, False),
+    ("what was my glucose last month", "2026-11", False, False),
+    ("cholesterol in may?", "2026-05", False, False),
+    ("sept 2025 hb", "2025-09", False, False),
+    ("How is my blood sugar over the last 3 months?", None, False, False),
+    ("You may have anemia", None, False, False),
+    ("how is my sugar now compared to before", None, True, True),
+])
+def test_parse_intent_edge_cases(q, month, latest, trend):
+    from datetime import date
+    from backend.services.retrieval import parse_intent
+    i = parse_intent(q, today=date(2026, 12, 21))
+    assert (i.month, i.latest, i.trend) == (month, latest, trend)
+
+
+# ── Citations ──
+
+def test_citation_formats_and_invented_numbers():
+    from backend.services.qa_service import check_citations, unsupported_numbers
+    answer, valid, invalid = check_citations("Low [R1, R2]. Iron [r3]. Also [S9].", {"R1", "R2", "R3"})
+    assert valid == ["R1", "R2", "R3"] and invalid == ["S9"] and "[R1][R2]" in answer
+    assert unsupported_numbers("Hb 12 [R1]. Your glucose of 400 is high.",
+                               ["Hemoglobin: 12 g/dL"]) == [400.0]

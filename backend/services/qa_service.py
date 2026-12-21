@@ -13,8 +13,9 @@ Flow:
      not contain the answer it must reply NOT_IN_CONTEXT, which we turn into a
      refusal.
   5. Citations are checked in code: ids that were not in the evidence are
-     removed and reported, and an answer with no valid citation is marked
-     ungrounded.
+     removed and reported. An answer is "grounded" only if it cites at least
+     one real evidence chunk AND every number it states appears in the
+     evidence it cites.
 """
 from __future__ import annotations
 
@@ -30,6 +31,7 @@ from backend.config import get_settings
 from backend.models.report import QAResponse, RetrievedChunk, SourceCitation
 from backend.services import retrieval
 from backend.services.llm_factory import get_llm
+from backend.services.verification import _numbers_in
 
 logger = logging.getLogger(__name__)
 
@@ -101,14 +103,44 @@ def _format_evidence(chunks: List[RetrievedChunk]) -> str:
     return "\n\n".join(f"[{c.id}] ({c.source_name})\n{c.snippet}" for c in chunks)
 
 
+_CITE_GROUP = re.compile(r"\[\s*([RSrs]\s*\d+(?:\s*[,;]\s*[RSrs]?\s*\d+)*)\s*\]")
+
+
 def check_citations(answer: str, valid_ids: set[str]) -> Tuple[str, List[str], List[str]]:
-    """Return (answer without invalid citations, cited valid ids, invalid ids)."""
-    cited = re.findall(r"\[([RS]\d+)\]", answer)
-    valid = [c for c in dict.fromkeys(cited) if c in valid_ids]
-    invalid = [c for c in dict.fromkeys(cited) if c not in valid_ids]
-    for bad in invalid:
-        answer = answer.replace(f"[{bad}]", "")
-    return answer, valid, invalid
+    """Normalise citation markers and drop ones that point at nothing.
+
+    Accepts [R1], [r1], [R 1] and [R1, R2]; rewrites them as [R1][R2].
+    Returns (cleaned answer, cited valid ids, invalid ids)."""
+    valid: List[str] = []
+    invalid: List[str] = []
+
+    def fix(m: re.Match) -> str:
+        out, prefix = [], "R"
+        for part in re.split(r"[,;]", m.group(1)):
+            part = part.strip().upper().replace(" ", "")
+            if part[0].isdigit():               # "[R1, 2]" -> R2
+                part = prefix + part
+            prefix = part[0]
+            (valid if part in valid_ids else invalid).append(part)
+            if part in valid_ids:
+                out.append(f"[{part}]")
+        return "".join(out)
+
+    answer = _CITE_GROUP.sub(fix, answer)
+    return answer, list(dict.fromkeys(valid)), list(dict.fromkeys(invalid))
+
+
+def unsupported_numbers(answer: str, evidence_texts: List[str]) -> List[float]:
+    """Numbers stated in the answer that appear in none of the cited evidence.
+    A cited answer that still invents a number is not grounded."""
+    allowed = {round(n, 6) for t in evidence_texts for n in _numbers_in(t)}
+    stated = _numbers_in(_CITE_GROUP.sub("", answer))
+    return [n for n in dict.fromkeys(stated) if round(n, 6) not in allowed]
+
+
+def _strip_citations(text: str) -> str:
+    """Old answers carry [R#] ids from a previous turn's numbering — remove them."""
+    return _CITE_GROUP.sub("", text)
 
 
 def answer_question(question: str, patient_id: int, chat_history: Optional[List] = None,
@@ -127,7 +159,8 @@ def answer_question(question: str, patient_id: int, chat_history: Optional[List]
     evidence = report_chunks + reference_chunks
     top_similarity = max((c.score for c in evidence), default=0.0)
 
-    def respond(answer: str, refused: bool, cited: List[str] = (), invalid: List[str] = ()):
+    def respond(answer: str, refused: bool, cited: List[str] = (), invalid: List[str] = (),
+                unsupported: List[float] = ()):
         by_id = {c.id: c for c in evidence}
         citations = [SourceCitation(id=i, title=by_id[i].source_name, url=by_id[i].source_url,
                                     snippet=by_id[i].snippet[:300], score=by_id[i].score,
@@ -135,7 +168,9 @@ def answer_question(question: str, patient_id: int, chat_history: Optional[List]
         return QAResponse(
             question=question, rewritten_query=rewritten,
             report_chunks=report_chunks, reference_chunks=reference_chunks,
-            answer=answer, refused=refused, grounded=bool(cited) and not refused,
+            answer=answer, refused=refused,
+            grounded=bool(cited) and not refused and not unsupported,
+            unsupported_numbers=list(unsupported),
             source_citations=citations, invalid_citations=list(invalid),
             top_similarity=round(top_similarity, 4),
             latency_ms=int((time.monotonic() - t0) * 1000),
@@ -149,7 +184,8 @@ def answer_question(question: str, patient_id: int, chat_history: Optional[List]
 
     messages = []
     for m in history:
-        messages.append(HumanMessage(m.content) if m.role == "user" else AIMessage(m.content))
+        messages.append(HumanMessage(m.content) if m.role == "user"
+                        else AIMessage(_strip_citations(m.content)))
     prompt = ChatPromptTemplate.from_messages([
         ("system", _SYSTEM_PROMPT),
         MessagesPlaceholder("chat_history"),
@@ -165,4 +201,9 @@ def answer_question(question: str, patient_id: int, chat_history: Optional[List]
     answer, cited, invalid = check_citations(raw, {c.id for c in evidence})
     if invalid:
         logger.warning("Removed citations to evidence that was never retrieved: %s", invalid)
-    return respond(f"{answer}\n\n{DISCLAIMER}", refused=False, cited=cited, invalid=invalid)
+    by_id = {c.id: c for c in evidence}
+    unsupported = unsupported_numbers(answer, [by_id[i].snippet for i in cited])
+    if unsupported:
+        logger.warning("Answer states numbers not found in its cited evidence: %s", unsupported)
+    return respond(f"{answer}\n\n{DISCLAIMER}", refused=False, cited=cited, invalid=invalid,
+                   unsupported=unsupported)

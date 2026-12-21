@@ -40,13 +40,14 @@ def build_brief(patient_id: int) -> dict:
         return {"patient": patient["name"], "has_data": False, "findings": [], "trends": [],
                 "questions": [], "generated_at": _now()}
 
-    latest = max(reports, key=lambda r: (r["report_date"] or "", r["id"]))
+    dated = [r for r in reports if r["report_date"]] or reports   # unknown dates never count as latest
+    latest = max(dated, key=lambda r: (r["report_date"] or "", r["id"]))
     report = store_service.get_report_by_id(latest["id"])
     findings = [
         {"test": t.canonical_name or t.name, "value": t.value, "unit": t.unit,
          "reference_range": t.reference_range, "status": t.status.value,
          "verified": t.verified}
-        for t in report.tests if t.status.value in _FLAGGED
+        for t in report.tests if t.status.value in _FLAGGED and t.verified is not False
     ]
     order = {s: i for i, s in enumerate(_FLAGGED)}
     findings.sort(key=lambda f: order[f["status"]])

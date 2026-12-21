@@ -18,74 +18,65 @@ logger = logging.getLogger(__name__)
 BORDERLINE_MARGIN = 0.10  # 10% of the boundary value (low or high)
 
 
-def _parse_range(ref_range: str) -> Tuple[Optional[float], Optional[float]]:
+_NUM = r"-?\d+(?:\.\d+)?"
+
+
+def parse_range(ref_range: str) -> Tuple[Optional[float], Optional[float]]:
     """
-    Parse a reference range string into (low, high).
-    Handles formats:
-      "13-17"            → (13.0, 17.0)
-      "13.0 - 17.0"      → (13.0, 17.0)
-      "13.0 - 17.0 g/dL" → (13.0, 17.0)  ← units stripped
-      "70 to 110"        → (70.0, 110.0)  ← word separator
-      "< 100"            → (None, 100.0)
-      "<100 mg/dL"       → (None, 100.0)  ← units stripped
-      "> 40"             → (40.0, None)
-      ">=3.5"            → (3.5, None)
-      "0.5-1.5"          → (0.5, 1.5)
-    Returns (None, None) if parsing fails.
+    Parse a reference range string into (low, high), or (None, None).
+
+    Searches for the FIRST range-shaped pattern instead of requiring the whole
+    string to match, so prefixes and trailing units are ignored:
+      "13-17", "13.0 - 17.0 g/dL", "M: 13-17", "4.0-11.0 10^3/uL" -> (low, high)
+      "70 to 110", "-2 to 2", "1,50,000 - 4,10,000"               -> (low, high)
+      "< 100", "<=5.7 %", "Upto 40", "Normal: <200"                -> (None, high)
+      "> 40", ">=3.5", "more than 60"                              -> (low, None)
     """
     if not ref_range:
         return None, None
-
-    # Normalise: strip leading/trailing whitespace, collapse internal spaces
-    ref = ref_range.strip()
-
-    # Strip any trailing unit text (e.g. "g/dL", "mg/dL", "mEq/L", "mmol/L", "%", "IU/L")
-    # Keep only the leading numeric / operator portion.
-    ref = re.sub(r"\s*[A-Za-z%/][A-Za-z%/\d.]*$", "", ref).strip()
-
-    # Drop thousands separators: "1,50,000 - 4,10,000" -> "150000 - 410000"
-    ref = re.sub(r"(?<=\d),(?=\d)", "", ref)
-
-    # Normalise all dash variants (en‑dash, em‑dash, figure‑dash, minus sign) → ASCII hyphen
-    ref = re.sub(r"[\u2012\u2013\u2014\u2015\u2212]", "-", ref)
-
-    # Bounded range: "13 - 17", "13-17", "70 to 110", "70 TO 110"
-    m = re.match(r"^([\d.]+)\s*(?:-|to)\s*([\d.]+)$", ref, re.IGNORECASE)
-    if m:
-        return float(m.group(1)), float(m.group(2))
-
-    # Upper bound: < or <=
-    m = re.match(r"^[<≤]=?\s*([\d.]+)$", ref)
-    if m:
-        return None, float(m.group(1))
-
-    # Lower bound: > or >=
-    m = re.match(r"^[>≥]=?\s*([\d.]+)$", ref)
-    if m:
-        return float(m.group(1)), None
-
+    ref = re.sub(r"(?<=\d),(?=\d)", "", ref_range)              # 1,50,000 -> 150000
+    ref = re.sub(r"[\u2012\u2013\u2014\u2015\u2212]", "-", ref)   # unicode dashes -> "-"
+    try:
+        m = re.search(rf"({_NUM})\s*(?:-|to)\s*({_NUM})", ref, re.IGNORECASE)
+        if m:
+            low, high = float(m.group(1)), float(m.group(2))
+            return (low, high) if low <= high else (None, None)
+        m = re.search(rf"(?:<=?|≤|upto|up to|less than|below)\s*({_NUM})", ref, re.IGNORECASE)
+        if m:
+            return None, float(m.group(1))
+        m = re.search(rf"(?:>=?|≥|more than|above|greater than)\s*({_NUM})", ref, re.IGNORECASE)
+        if m:
+            return float(m.group(1)), None
+    except ValueError:
+        pass
     logger.debug("Could not parse reference range: '%s'", ref_range)
     return None, None
+
+
+_parse_range = parse_range   # backwards-compatible name
 
 
 def _is_critical(test: TestResult, ref_low: Optional[float], ref_high: Optional[float]) -> bool:
     """Check the value against absolute critical limits from the test catalog.
 
-    Two safety rules:
-      1. A value inside the lab's own stated range is never CRITICAL —
-         the lab's range takes precedence (e.g. paediatric ranges).
+    Safety rules:
+      1. A value inside the lab's own stated range is never CRITICAL — the lab's
+         range takes precedence (e.g. paediatric ranges). Only applied when the
+         range was found in the source text: a misread range must not hide a
+         critical value.
       2. Limits are stored in standard units. If we cannot convert the value
-         (unknown test or unknown unit) we do NOT apply them — a wrong unit
-         would otherwise turn Hb 125 g/L into a false CRITICAL. The lab-range
-         flag (ABNORMAL/BORDERLINE) still applies.
+         (unknown test/unit) or the unit was not found in the source text, we do
+         NOT apply them — a wrong unit would otherwise turn Hb 125 g/L into a
+         false CRITICAL. The lab-range flag (ABNORMAL/BORDERLINE) still applies.
     """
     in_low = ref_low is None or test.value >= ref_low
     in_high = ref_high is None or test.value <= ref_high
-    if (ref_low is not None or ref_high is not None) and in_low and in_high:
+    has_range = ref_low is not None or ref_high is not None
+    if has_range and in_low and in_high and test.range_verified is not False:
         return False
 
     analyte = match_analyte(test.name)
-    if analyte is None:
+    if analyte is None or test.unit_verified is False:
         return False
     value_std = to_standard_unit(analyte, test.value, test.unit)
     if value_std is None:

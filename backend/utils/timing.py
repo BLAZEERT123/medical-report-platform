@@ -11,7 +11,8 @@ from __future__ import annotations
 import logging
 import statistics
 import time
-from collections import defaultdict
+import threading
+from collections import defaultdict, deque
 from functools import wraps
 from typing import Callable
 
@@ -19,18 +20,23 @@ logger = logging.getLogger(__name__)
 
 
 class TimingCollector:
-    """Thread-safe in-memory store for latency samples per label."""
+    """In-memory latency samples per label (last 1,000 each), guarded by a lock
+    because FastAPI runs plain-def endpoints on several threads."""
 
     def __init__(self) -> None:
-        self._samples: dict[str, list[float]] = defaultdict(list)
+        self._samples: dict[str, deque] = defaultdict(lambda: deque(maxlen=1000))
+        self._lock = threading.Lock()
 
     def record(self, label: str, elapsed_ms: float) -> None:
-        self._samples[label].append(elapsed_ms)
+        with self._lock:
+            self._samples[label].append(elapsed_ms)
 
     def get_stats(self) -> dict[str, dict]:
         """Return p50, p95, mean, count for every recorded label."""
         result = {}
-        for label, samples in self._samples.items():
+        with self._lock:
+            snapshot = {k: list(v) for k, v in self._samples.items()}
+        for label, samples in snapshot.items():
             if not samples:
                 continue
             sorted_s = sorted(samples)
@@ -46,7 +52,8 @@ class TimingCollector:
         return result
 
     def reset(self) -> None:
-        self._samples.clear()
+        with self._lock:
+            self._samples.clear()
 
 
 # Module-level singleton — import this anywhere to record or read stats
