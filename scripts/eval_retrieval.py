@@ -1,129 +1,88 @@
 """
-Retrieval Precision@5 Evaluation Script
-========================================
-Measures how many of the top-5 retrieved chunks are actually relevant
-for 15 realistic clinical questions.
+Retrieval evaluation: dense vs BM25 vs hybrid (RRF).
 
-Relevance is determined by keyword matching — each query has a set of
-"must-contain" keywords that a relevant chunk should mention.
+For every answerable question in eval/dataset/qa_questions.json we know the ONE
+chunk that answers it (e.g. "HbA1c row of the 2026-03-14 report", or the
+patient's HbA1c trend chunk). We search the patient's index with each method
+and record where that gold chunk lands.
 
-Run (from project root):
-    python scripts/eval_retrieval.py
+Metrics:
+  Recall@k — share of questions whose gold chunk is in the top k results
+  MRR      — mean of 1/rank of the gold chunk (0 if not in the top 10)
 
-Output:
-    Per-query breakdown + Average Precision@5 across all 15 queries.
-    Suitable for use as a resume metric.
-
-Prerequisites:
-    - ChromaDB vector stores must already be indexed
-      (run scripts/generate_sample_reports.py and scripts/index_reference_corpus.py first,
-       then upload at least one report via the frontend or API).
+No LLM calls: this isolates the quality of the search step.
+Run: python scripts/eval_retrieval.py
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+import statistics
+import time
+from collections import defaultdict
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+import eval_common as ec  # noqa: E402  (sets up paths + isolated index)
+from backend.services import retrieval
 
-from backend.services.chroma_service import retrieve_from_reports, retrieve_from_reference
-
-# ── Test queries with relevance keywords ──────────────────────────────────────
-# Each entry: (query_text, [keywords — at least one must appear in a chunk for it to count as relevant])
-QUERIES: list[tuple[str, list[str]]] = [
-    # CBC / anemia queries
-    ("What does low hemoglobin mean?",
-     ["hemoglobin", "anemia", "hb", "iron", "red blood"]),
-    ("Why is my MCV low?",
-     ["mcv", "microcytic", "iron", "thalassemia"]),
-    ("What causes low platelets?",
-     ["platelet", "thrombocytopenia", "plt", "bleeding"]),
-    ("What is a normal WBC count?",
-     ["wbc", "white blood", "leukocyte", "normal"]),
-    ("Explain neutrophils and lymphocytes",
-     ["neutrophil", "lymphocyte", "differential", "white blood"]),
-
-    # Metabolic / diabetes queries
-    ("What does HbA1c of 8.4% mean?",
-     ["hba1c", "glycated", "diabetes", "glucose", "glycemic"]),
-    ("What is fasting glucose and what is normal?",
-     ["glucose", "fasting", "normal", "mg/dl", "diabetes"]),
-    ("Why is my creatinine elevated?",
-     ["creatinine", "kidney", "renal", "egfr", "bun"]),
-    ("What does eGFR measure?",
-     ["egfr", "kidney", "renal", "filtration", "creatinine"]),
-    ("What is a normal potassium level?",
-     ["potassium", "electrolyte", "normal", "meq"]),
-
-    # Lipid panel queries
-    ("What does high LDL cholesterol mean?",
-     ["ldl", "cholesterol", "cardiovascular", "statin", "risk"]),
-    ("Why is HDL called good cholesterol?",
-     ["hdl", "cholesterol", "good", "cardiovascular", "heart"]),
-    ("What are normal triglyceride levels?",
-     ["triglyceride", "normal", "lipid", "cardiovascular"]),
-
-    # General clinical queries
-    ("What is a CRITICAL flag on my report?",
-     ["critical", "urgent", "abnormal", "flag", "value"]),
-    ("How do I track my HbA1c over time?",
-     ["hba1c", "trend", "diabetes", "over time", "glycated"]),
-]
-
-TOP_K = 5
+MODES = ("dense", "bm25", "hybrid")
+K_MAX = 10
 
 
-def precision_at_k(retrieved_chunks, relevance_keywords: list[str]) -> tuple[float, int, int]:
-    """
-    Compute precision@k for one query.
-    A chunk is relevant if it contains at least one of the relevance keywords (case-insensitive).
-    Returns (precision, relevant_count, total_retrieved).
-    """
-    relevant = 0
-    for chunk in retrieved_chunks[:TOP_K]:
-        text = chunk.snippet.lower()
-        if any(kw.lower() in text for kw in relevance_keywords):
-            relevant += 1
-    total = min(len(retrieved_chunks), TOP_K)
-    if total == 0:
-        return 0.0, 0, 0
-    return relevant / total, relevant, total
+def main() -> None:
+    gt = ec.load_ground_truth()
+    questions = [q for q in ec.load_questions() if q["type"] in ("value", "trend")]
+    pids = ec.patient_ids(gt)
 
+    print("Building isolated eval index from ground truth...")
+    ec.build_eval_index(gt)
 
-def run_eval() -> None:
-    print("=" * 65)
-    print(f"  MedIntel — Retrieval Precision@{TOP_K} Evaluation")
-    print("  Queries: 15 | Source: ChromaDB (reports + reference)")
-    print("=" * 65)
+    ranks: dict[str, list] = {m: [] for m in MODES}
+    by_type: dict[str, dict[str, list]] = defaultdict(lambda: {m: [] for m in MODES})
+    latency: dict[str, list] = {m: [] for m in MODES}
+    misses: list[dict] = []
 
-    all_precisions: list[float] = []
+    for q in questions:
+        gold_date = ec.gold_report_date(q, gt)
+        for mode in MODES:
+            t0 = time.perf_counter()
+            hits = retrieval.search_reports(q["question"], pids[q["patient_key"]], K_MAX, mode)
+            latency[mode].append((time.perf_counter() - t0) * 1000)
+            rank = next((i for i, h in enumerate(hits, 1) if ec.is_gold(h.metadata, q, gold_date)),
+                        None)
+            ranks[mode].append(rank)
+            by_type[q["type"]][mode].append(rank)
+            if mode == "hybrid" and (rank is None or rank > 3):
+                misses.append({"id": q["id"], "question": q["question"], "rank": rank,
+                               "top3": [h.text[:90] for h in hits[:3]]})
 
-    for i, (query, keywords) in enumerate(QUERIES, 1):
-        # Retrieve from both stores combined
-        report_chunks = retrieve_from_reports(query, top_k=TOP_K)
-        ref_chunks = retrieve_from_reference(query, top_k=TOP_K)
+    def summarize(rs: list) -> dict:
+        n = len(rs)
+        return {
+            "n": n,
+            "recall@1": round(sum(r is not None and r <= 1 for r in rs) / n, 3),
+            "recall@3": round(sum(r is not None and r <= 3 for r in rs) / n, 3),
+            "recall@5": round(sum(r is not None and r <= 5 for r in rs) / n, 3),
+            "mrr": round(sum(1 / r for r in rs if r) / n, 3),
+        }
 
-        # Merge and take top-K by score
-        all_chunks = sorted(
-            report_chunks + ref_chunks,
-            key=lambda c: c.score,
-            reverse=True,
-        )[:TOP_K]
+    results = {
+        "questions": len(questions),
+        "overall": {m: summarize(ranks[m]) for m in MODES},
+        "by_question_type": {t: {m: summarize(v[m]) for m in MODES} for t, v in by_type.items()},
+        "latency_ms_p50": {m: round(statistics.median(latency[m]), 1) for m in MODES},
+        "hybrid_misses_outside_top3": misses,
+    }
+    path = ec.save_results("retrieval", results)
 
-        prec, rel, total = precision_at_k(all_chunks, keywords)
-        all_precisions.append(prec)
-
-        status = "OK" if prec >= 0.6 else "~" if prec >= 0.4 else "X"
-        print(f"  Q{i:02d} [{status}] P@{TOP_K}={prec:.2f} ({rel}/{total} relevant) - {query[:55]}")
-
-    print("-" * 65)
-    avg = sum(all_precisions) / len(all_precisions) if all_precisions else 0.0
-    print(f"\n  Average Precision@{TOP_K}: {avg * 100:.1f}%  (n={len(QUERIES)} queries)")
-    print(f"\n  >> Resume bullet:")
-    print(f"    ~{avg * 100:.0f}% precision@5 on {len(QUERIES)} realistic clinical queries")
-    print("    across a hybrid RAG system (personal reports + medical references)")
-    print()
+    print(f"\nRetrieval on {len(questions)} answerable questions (patient-scoped search)\n")
+    print(f"{'method':<8} {'R@1':>6} {'R@3':>6} {'R@5':>6} {'MRR':>6} {'p50 ms':>8}")
+    for m in MODES:
+        s = results["overall"][m]
+        print(f"{m:<8} {s['recall@1']:>6.1%} {s['recall@3']:>6.1%} {s['recall@5']:>6.1%} "
+              f"{s['mrr']:>6.3f} {results['latency_ms_p50'][m]:>8.1f}")
+    for t, v in results["by_question_type"].items():
+        print(f"\n  {t} questions (n={v['hybrid']['n']}): " + ", ".join(
+            f"{m} R@3={v[m]['recall@3']:.1%}" for m in MODES))
+    print(f"\nHybrid misses outside top-3: {len(misses)}  ->  details in {path}")
 
 
 if __name__ == "__main__":
-    run_eval()
+    main()

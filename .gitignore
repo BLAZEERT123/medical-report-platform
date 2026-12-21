@@ -39,3 +39,9 @@ Thumbs.db
 
 # Scratch
 scratch_repos/
+
+# Generated evaluation files (re-create with scripts/generate_eval_dataset.py)
+eval/dataset/files/
+eval/results/chroma/
+eval/results/eval.db
+eval/results/*_cache.json
