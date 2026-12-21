@@ -18,6 +18,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from backend.services import store_service
 from backend.services.llm_factory import get_llm
+from backend.services.normalize import fmt_num
 from backend.services.trends import compute_trends, trend_sentence
 
 logger = logging.getLogger(__name__)
@@ -55,7 +56,7 @@ def build_brief(patient_id: int) -> dict:
     trends = [t for t in compute_trends(store_service.get_test_history(patient_id))
               if len(t["points"]) >= 2]
 
-    facts: List[str] = [f"{f['test']}: {f['value']:g} {f['unit']} (reference {f['reference_range']}), "
+    facts: List[str] = [f"{f['test']}: {fmt_num(f['value'])} {f['unit']} (reference {f['reference_range']}), "
                         f"{f['status']}" for f in findings]
     facts += [trend_sentence(t) for t in trends if t["direction"] != "stable" or t["status_changed"]]
 

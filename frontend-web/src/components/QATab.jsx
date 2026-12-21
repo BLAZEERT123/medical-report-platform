@@ -164,7 +164,10 @@ function Inspector({ result }) {
       <div className="inspector-meta">
         {result.refused && <span className="meta-pill">Refused — not enough evidence</span>}
         {result.grounded && <span className="meta-pill meta-good"><ShieldCheck size={12} /> Grounded</span>}
-        {!result.refused && !result.grounded && <span className="meta-pill meta-warn">No citations</span>}
+        {!result.refused && citedIds.length === 0 && <span className="meta-pill meta-warn">No citations</span>}
+        {result.unsupported_numbers.length > 0 && (
+          <span className="meta-pill meta-warn">Not in evidence: {result.unsupported_numbers.join(', ')}</span>
+        )}
         <span className="meta-pill">Top similarity {result.top_similarity.toFixed(2)}</span>
         {result.latency_ms != null && <span className="meta-pill"><Clock size={12} /> {result.latency_ms} ms</span>}
       </div>

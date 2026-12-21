@@ -19,38 +19,53 @@ BORDERLINE_MARGIN = 0.10  # 10% of the boundary value (low or high)
 
 
 _NUM = r"-?\d+(?:\.\d+)?"
+_RANGE = re.compile(
+    rf"(?P<low>{_NUM})\s*(?:-|to)\s*(?P<high>{_NUM})"
+    rf"|(?:<=?|≤|upto|up to|less than|below)\s*(?P<max>{_NUM})"
+    rf"|(?:>=?|≥|more than|above|greater than)\s*(?P<min>{_NUM})", re.IGNORECASE)
+_NORMAL_LABEL = re.compile(r"\b(?:normal|desirable|optimal|reference|sufficien\w+|non[- ]?diabetic)\b", re.I)
+_NOT_NORMAL_LABEL = re.compile(r"\b(?:near|above|borderline|high|low|in)\b", re.I)
 
 
 def parse_range(ref_range: str) -> Tuple[Optional[float], Optional[float]]:
     """
     Parse a reference range string into (low, high), or (None, None).
 
-    Searches for the FIRST range-shaped pattern instead of requiring the whole
-    string to match, so prefixes and trailing units are ignored:
-      "13-17", "13.0 - 17.0 g/dL", "M: 13-17", "4.0-11.0 10^3/uL" -> (low, high)
-      "70 to 110", "-2 to 2", "1,50,000 - 4,10,000"               -> (low, high)
-      "< 100", "<=5.7 %", "Upto 40", "Normal: <200"                -> (None, high)
-      "> 40", ">=3.5", "more than 60"                              -> (low, None)
+      "13-17", "M: 13-17", "4.0-11.0 10^3/uL", "1,50,000 - 4,10,000" -> (low, high)
+      "< 100", "<=5.7 %", "Upto 40"                                  -> (None, high)
+      "> 40", ">=3.5", "more than 60"                                -> (low, None)
+
+    Some reports print several bands: "Desirable <200, Borderline 200-239".
+    Then we use the ONE band labelled normal/desirable/..., and if that is not
+    clear-cut we return (None, None): no flag is better than a wrong flag.
     """
     if not ref_range:
         return None, None
     ref = re.sub(r"(?<=\d),(?=\d)", "", ref_range)              # 1,50,000 -> 150000
     ref = re.sub(r"[\u2012\u2013\u2014\u2015\u2212]", "-", ref)   # unicode dashes -> "-"
-    try:
-        m = re.search(rf"({_NUM})\s*(?:-|to)\s*({_NUM})", ref, re.IGNORECASE)
-        if m:
-            low, high = float(m.group(1)), float(m.group(2))
-            return (low, high) if low <= high else (None, None)
-        m = re.search(rf"(?:<=?|≤|upto|up to|less than|below)\s*({_NUM})", ref, re.IGNORECASE)
-        if m:
-            return None, float(m.group(1))
-        m = re.search(rf"(?:>=?|≥|more than|above|greater than)\s*({_NUM})", ref, re.IGNORECASE)
-        if m:
-            return float(m.group(1)), None
-    except ValueError:
-        pass
-    logger.debug("Could not parse reference range: '%s'", ref_range)
-    return None, None
+
+    bands = list(_RANGE.finditer(ref))
+    if len(bands) > 1:
+        labelled = []
+        for i, m in enumerate(bands):
+            before = ref[bands[i - 1].end() if i else 0:m.start()]
+            label = re.split(r"[,;|\n]", before)[-1]             # text right before this band
+            if i == 0 and not label.strip():
+                return None, None                                # labels come after the numbers
+            if _NORMAL_LABEL.search(label) and not _NOT_NORMAL_LABEL.search(label):
+                labelled.append(m)
+        bands = labelled
+    if len(bands) != 1:
+        logger.debug("No single clear reference range in: '%s'", ref_range)
+        return None, None
+
+    m = bands[0]
+    if m["low"] is not None:
+        low, high = float(m["low"]), float(m["high"])
+        return (low, high) if low <= high else (None, None)
+    if m["max"] is not None:
+        return None, float(m["max"])
+    return float(m["min"]), None
 
 
 _parse_range = parse_range   # backwards-compatible name
@@ -65,7 +80,7 @@ def _is_critical(test: TestResult, ref_low: Optional[float], ref_high: Optional[
          range was found in the source text: a misread range must not hide a
          critical value.
       2. Limits are stored in standard units. If we cannot convert the value
-         (unknown test/unit) or the unit was not found in the source text, we do
+         (unknown test/unit) or the report text contradicts the unit, we do
          NOT apply them — a wrong unit would otherwise turn Hb 125 g/L into a
          false CRITICAL. The lab-range flag (ABNORMAL/BORDERLINE) still applies.
     """

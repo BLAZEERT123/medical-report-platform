@@ -131,9 +131,9 @@ _MONTH_YEAR = re.compile(rf"\b({_MONTH_NAMES})\.?,?\s+(\d{{4}})\b")
 # A month WITHOUT a year needs "in/from/of/during" before it, so "may" the verb is ignored
 _MONTH_ONLY = re.compile(rf"\b(?:in|from|of|during)\s+({_MONTH_NAMES})\b(?!\.?,?\s+\d{{4}})")
 _RELATIVE_MONTH = re.compile(r"\b(this|last|previous)\s+month\b")
-# "last" means latest only when it is not "last week/month/year/3 months/..."
+# "last" means latest, except in time spans ("last year", "last 3 months", "last 3 reports")
 _LATEST = re.compile(r"\b(latest|most recent|recent|current|currently|now|newest|"
-                     r"last(?!\s+(?:\d+\s+|few\s+|couple\s+of\s+)?(?:weeks?|months?|years?|time)\b))\b")
+                     r"last(?!\s+(?:\d+|few|couple|weeks?|months?|years?)\b))\b")
 _TREND = re.compile(r"\b(trend|trends|over time|change|changed|changing|rising|risen|falling|"
                     r"increas\w*|decreas\w*|better or worse|improv\w*|worsen\w*|progress\w*|"
                     r"history|across|compared?|comparison|than before|previous|earlier|"
@@ -147,6 +147,11 @@ class Intent:
     trend: bool = False           # "over time", "rising", "compared to before", ...
 
 
+def _today() -> date:
+    """Separate function so the evals can fix "today" and stay reproducible."""
+    return date.today()
+
+
 def _shift_month(d: date, back: int) -> str:
     y, m = divmod(d.year * 12 + d.month - 1 - back, 12)
     return f"{y}-{m + 1:02d}"
@@ -154,7 +159,7 @@ def _shift_month(d: date, back: int) -> str:
 
 def parse_intent(query: str, today: Optional[date] = None) -> Intent:
     q = query.lower()
-    today = today or date.today()
+    today = today or _today()
     month = None
     if m := _MONTH_YEAR.search(q):
         month = f"{m.group(2)}-{_MONTHS[m.group(1)]:02d}"

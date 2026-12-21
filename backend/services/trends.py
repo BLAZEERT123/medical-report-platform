@@ -20,7 +20,7 @@ from typing import List
 
 import pandas as pd
 
-from backend.services.normalize import DESCRIPTIONS
+from backend.services.normalize import DESCRIPTIONS, fmt_num
 
 STABLE_PCT = 5.0   # changes within ±5% are reported as "stable"
 
@@ -85,11 +85,11 @@ def trend_sentence(t: dict) -> str:
     pts = t["points"]
     about = f" [{DESCRIPTIONS[t['test']]}]" if t["test"] in DESCRIPTIONS else ""
     if len(pts) < 2:
-        return (f"{t['test']}{about} trend: only one result so far, {pts[0]['value']:.4g} {t['unit']} "
+        return (f"{t['test']}{about} trend: only one result so far, {fmt_num(pts[0]['value'])} {t['unit']} "
                 f"on {pts[0]['date']} ({pts[0]['status']}).")
-    series = ", ".join(f"{p['value']:.4g} on {p['date']}" for p in pts)
+    series = ", ".join(f"{fmt_num(p['value'])} on {p['date']}" for p in pts)
     pct = f" ({t['pct_change']:+.1f}%)" if t["pct_change"] is not None else ""
     return (f"{t['test']}{about} trend, change over time across {len(pts)} reports and "
             f"{t['days']} days: {series} ({t['unit']}). "
-            f"Change {t['change']:+.4g} {t['unit']}{pct}, direction {t['direction']}. "
+            f"Change {'+' if t['change'] > 0 else ''}{fmt_num(t['change'])} {t['unit']}{pct}, direction {t['direction']}. "
             f"Status went from {pts[0]['status']} to {pts[-1]['status']}.")

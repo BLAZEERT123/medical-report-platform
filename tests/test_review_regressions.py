@@ -41,7 +41,7 @@ def test_value_verification(source, test, expected):
 
 def test_wrong_unit_does_not_create_false_critical():
     [t] = _run("Hemoglobin 12.5 g/dL 13.0 - 17.0", _t("Hemoglobin", 12.5, "g/L", "13.0-17.0"))
-    assert t.unit_verified is False and t.status != TestStatus.CRITICAL
+    assert t.unit == "g/dL" and t.status == TestStatus.BORDERLINE   # printed unit wins
 
 
 def test_misread_range_does_not_hide_critical():
@@ -149,3 +149,78 @@ def test_citation_formats_and_invented_numbers():
     assert valid == ["R1", "R2", "R3"] and invalid == ["S9"] and "[R1][R2]" in answer
     assert unsupported_numbers("Hb 12 [R1]. Your glucose of 400 is high.",
                                ["Hemoglobin: 12 g/dL"]) == [400.0]
+
+
+# ── Second review: N1 (units, aliases, look-alike names) ──
+
+@pytest.mark.parametrize("source,test", [
+    ("Potassium 7.2 mEq/L 3.5-5.1", _t("Potassium", 7.2, "mmol/L", "3.5-5.1")),
+    ("Platelet Count 0.15 Lakhs/cumm 1.5-4.1", _t("Platelet Count", 0.15, "lakh/cumm", "1.5-4.1")),
+    ("WBC 45.0 K/uL 4.0-11.0", _t("WBC", 45.0, "K/uL", "4.0-11.0")),
+    ("Hemoglobin 5.0 g/dL 13-17", _t("Hemoglobin", 5.0, "g/L", "13-17")),       # LLM unit wrong
+    ("Potassium 7.2 rnEq|L 3.5-5.1", _t("Potassium", 7.2, "mmol/L", "3.5-5.1")),  # OCR broke the unit
+])
+def test_real_criticals_are_not_hidden_by_unit_checks(source, test):
+    [t] = _run(source, test)
+    assert t.verified and t.status == TestStatus.CRITICAL
+
+
+def test_mg_dl_does_not_verify_g_dl():
+    [t] = _run("Creatinine 1.1 mg/dL 0.6-1.2", _t("Creatinine", 1.1, "g/dL", "0.6-1.2"))
+    assert t.unit == "mg/dL"
+
+
+@pytest.mark.parametrize("name,value", [
+    ("Direct Bilirubin", 0.9), ("VLDL Cholesterol", 45), ("Non-HDL Cholesterol", 190)])
+def test_unknown_tests_containing_a_known_name_verify(name, value):
+    [t] = _run(f"{name} {value} mg/dL", _t(name, value, "mg/dL", ""))
+    assert t.verified is True and t.canonical_name is None
+
+
+def test_lookalike_row_does_not_verify_the_known_test():
+    [t] = _run("VLDL Cholesterol 45 mg/dL", _t("Total Cholesterol", 45, "mg/dL", ""))
+    assert t.verified is False
+
+
+def test_value_equal_to_unprinted_bound_verifies():
+    [t] = _run("WBC 4.0 10^3/uL", _t("WBC", 4.0, "10^3/uL", "4.0-11.0"))
+    assert t.verified is True
+
+
+# ── N2: several bands in one reference range ──
+
+@pytest.mark.parametrize("ref,expected", [
+    ("Desirable <200, Borderline 200-239, High >=240", (None, 200.0)),
+    ("Normal: <5.7, Prediabetes: 5.7-6.4, Diabetes: >=6.5", (None, 5.7)),
+    ("Optimal <100, Near optimal 100-129", (None, 100.0)),
+    ("Deficient <20, Insufficient 20-30, Sufficient 30-100", (30.0, 100.0)),
+    ("<200 Desirable 200-239 Borderline", (None, None)),
+    ("2-3 yrs: 11-14", (None, None)),
+    ("M: 13-17 F: 12-15", (None, None)),
+])
+def test_multi_band_ranges(ref, expected):
+    assert parse_range(ref) == expected
+
+
+# ── N3, N4, N5 ──
+
+@pytest.mark.parametrize("q,latest", [
+    ("my fasting glucose last time they checked?", True), ("last 3 reports hb", False),
+    ("last report hb", True), ("hb over the last year", False)])
+def test_last_means_latest_only_for_one_report(q, latest):
+    from backend.services.retrieval import parse_intent
+    assert parse_intent(q).latest is latest
+
+
+def test_list_markers_and_counts_are_not_invented_numbers():
+    from backend.services.qa_service import unsupported_numbers
+    ev = ["Hemoglobin: 12.5 g/dL, reference range 13-17"]
+    assert unsupported_numbers("1. Hb is 12.5 g/dL [R1]\n2. Range 13-17 [R1], low in 2 reports", ev) == []
+    assert unsupported_numbers("Creatinine is 3 mg/dL [R1]", ev) == [3.0]
+
+
+def test_trend_text_has_no_exponents_or_lost_digits():
+    from backend.services.trends import compute_trends, trend_sentence
+    [t] = compute_trends([_row("2026-01-01", "Rare", 150000, "x", 1), _row("2026-02-01", "Rare", 1234.5, "x", 2)])
+    text = trend_sentence(t)
+    assert "150000 on" in text and "1234.5 on" in text and "e+" not in text

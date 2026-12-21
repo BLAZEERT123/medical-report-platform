@@ -6,6 +6,7 @@ exactly what evidence the answer was built from (the "retrieval inspector").
 """
 from __future__ import annotations
 
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -15,6 +16,7 @@ from backend.models.report import QAResponse
 from backend.routers.patients import _require_patient
 from backend.services import chroma_service, qa_service
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/qa", tags=["qa"])
 
 
@@ -40,7 +42,9 @@ def ask_question(body: QuestionRequest):
         if any(s in msg for s in ("503", "504", "429", "Deadline")) or "unavailable" in msg.lower():
             raise HTTPException(status_code=503, detail="The AI service is busy. "
                                                         "Please try again in a few seconds.")
-        raise HTTPException(status_code=500, detail=f"Q&A failed: {exc}")
+        logger.exception("Q&A failed")
+        raise HTTPException(status_code=500, detail="Something went wrong while answering. "
+                                                    "Please try again.")
 
 
 @router.get("/store-stats")

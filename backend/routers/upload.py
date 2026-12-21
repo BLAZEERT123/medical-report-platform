@@ -125,8 +125,11 @@ def upload_report(patient_id: int = Form(...), file: UploadFile = File(...)):
         chroma_service.index_trends(patient_id, {t["test"]: trend_sentence(t) for t in trends})
     except Exception as exc:
         logger.error("Indexing failed, rolling back report %d: %s", report_id, exc)
-        chroma_service.delete_report_chunks(report_id)
-        store_service.delete_report(report_id)
+        store_service.delete_report(report_id)       # first: this is what allows a retry
+        try:
+            chroma_service.delete_report_chunks(report_id)
+        except Exception as cleanup_exc:
+            logger.error("Could not remove chunks of report %d: %s", report_id, cleanup_exc)
         raise HTTPException(status_code=503, detail="The search index is busy. "
                                                     "Please upload the file again.")
 

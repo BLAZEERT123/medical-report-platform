@@ -31,7 +31,7 @@ from backend.config import get_settings
 from backend.models.report import QAResponse, RetrievedChunk, SourceCitation
 from backend.services import retrieval
 from backend.services.llm_factory import get_llm
-from backend.services.verification import _numbers_in
+from backend.services.verification import _NUMBER, _numbers_in
 
 logger = logging.getLogger(__name__)
 
@@ -130,12 +130,25 @@ def check_citations(answer: str, valid_ids: set[str]) -> Tuple[str, List[str], L
     return answer, list(dict.fromkeys(valid)), list(dict.fromkeys(invalid))
 
 
+_LIST_MARKER = re.compile(r"^\s*\d+[.)]\s", re.MULTILINE)
+_UNIT_NEXT = re.compile(r"\s*(?:%|[a-zµμ]*/|mg\b|pg\b|fl\b)", re.IGNORECASE)
+
+
 def unsupported_numbers(answer: str, evidence_texts: List[str]) -> List[float]:
     """Numbers stated in the answer that appear in none of the cited evidence.
-    A cited answer that still invents a number is not grounded."""
+    A cited answer that still invents a number is not grounded.
+    List markers ("1.") and small counts ("2 reports") are not lab values, so
+    they are ignored — but "3 mg/dL" is checked."""
     allowed = {round(n, 6) for t in evidence_texts for n in _numbers_in(t)}
-    stated = _numbers_in(_CITE_GROUP.sub("", answer))
-    return [n for n in dict.fromkeys(stated) if round(n, 6) not in allowed]
+    text = _LIST_MARKER.sub("", _CITE_GROUP.sub("", answer))
+    bad: List[float] = []
+    for m in _NUMBER.finditer(text):
+        value = float(m.group().replace(",", ""))
+        if value < 10 and "." not in m.group() and not _UNIT_NEXT.match(text, m.end()):
+            continue
+        if round(value, 6) not in allowed and value not in bad:
+            bad.append(value)
+    return bad
 
 
 def _strip_citations(text: str) -> str:

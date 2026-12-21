@@ -8,6 +8,10 @@ const ARROWS = { up: '▲', down: '▼', stable: '■' };
 export function trendText(trend) {
   if (trend.points.length < 2) return 'Only one result so far';
   const arrow = ARROWS[trend.direction] || '';
+  if (trend.pct_change === null) {
+    // no percentage exists when the first value was 0
+    return `${arrow} ${formatValue(Math.abs(trend.change))} ${trend.unit} over ${trend.days} days`;
+  }
   const pct = Math.abs(trend.pct_change).toFixed(1);
   const over = `over ${trend.days} day${trend.days === 1 ? '' : 's'}`;
   if (trend.direction === 'stable') {

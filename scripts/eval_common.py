@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,9 +27,13 @@ os.environ["SQLITE_DB_PATH"] = str(RESULTS / "eval.db")
 sys.path.insert(0, str(ROOT))
 
 from backend.models.report import ReportData, ReportType, TestResult  # noqa: E402
-from backend.services import chroma_service  # noqa: E402
+from backend.services import chroma_service, retrieval  # noqa: E402
 from backend.services.flagging_service import flag_report  # noqa: E402
 from backend.services.trends import compute_trends, trend_sentence  # noqa: E402
+
+
+# The question sets were written for this date ("last month" = November 2026).
+retrieval._today = lambda: date(2026, 12, 21)
 
 
 def load_ground_truth() -> list[dict]:

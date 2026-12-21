@@ -144,6 +144,11 @@ DESCRIPTIONS: dict[str, str] = {
 _BY_ALIAS: dict[str, Analyte] = {alias: a for a in CATALOG for alias in a.aliases}
 
 
+def fmt_num(v: float) -> str:
+    """Plain number text: no exponents ("150000", not "1.5e+05"), no float noise."""
+    return f"{v:.6f}".rstrip("0").rstrip(".")
+
+
 def _clean_name(raw: str) -> str:
     s = raw.lower().replace("-", " ").replace(",", " ")
     s = re.sub(r"[^a-z0-9 ]", " ", s)

@@ -26,7 +26,7 @@ from chromadb.config import Settings as ChromaSettings
 from backend.config import get_settings
 from backend.models.report import ReportData, TestResult
 from backend.services.llm_factory import get_embeddings
-from backend.services.normalize import DESCRIPTIONS
+from backend.services.normalize import DESCRIPTIONS, fmt_num
 
 logger = logging.getLogger(__name__)
 _client: Optional[chromadb.ClientAPI] = None
@@ -95,7 +95,7 @@ def row_chunk_text(t: TestResult, report: ReportData) -> str:
     about = DESCRIPTIONS.get(t.canonical_name or "")
     about = f" [{about}]" if about else ""
     ref = f", reference range {t.reference_range}" if t.reference_range else ""
-    return (f"{name}{about}: {t.value:g} {t.unit}{ref}. Status: {t.status.value}. "
+    return (f"{name}{about}: {fmt_num(t.value)} {t.unit}{ref}. Status: {t.status.value}. "
             f"From {report.report_type.value} report dated {human_date(report.report_date)}"
             f"{', ' + report.lab_name if report.lab_name and report.lab_name != 'Unknown' else ''}.")
 

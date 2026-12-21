@@ -11,14 +11,17 @@ put two tests on one line). If the segment has no numbers at all, the row was
 split by OCR and we use the next line instead.
 
   value verified  the extracted value appears in the segment MORE times than it
-                  appears among the reference-range bounds — so an LLM that copied
+                  appears among the printed range bounds — so an LLM that copied
                   the range bound ("13.0" from "13.0 - 17.0") as the result fails
   range verified  both range bounds appear in the segment
-  unit verified   the unit text appears in the segment
+  unit            compared by MEANING, not spelling ("mmol/L" = "mEq/L" for
+                  potassium). True = matches the paper. If the paper prints a
+                  different known unit, the paper wins and the unit is corrected.
+                  None = no recognisable unit printed there, nothing to compare.
 
 How the results are used:
   * unverified value -> shown with a warning, left out of trends and search
-  * unverified unit  -> no absolute critical limit is applied (unit may be wrong)
+  * contradicted unit that cannot be corrected (False) -> no critical limit applied
   * unverified range -> the "inside the lab's range is never critical" exemption
                         is not applied (range may be wrong)
 """
@@ -30,7 +33,7 @@ from typing import List, Optional, Tuple
 
 from backend.models.report import ReportData, TestResult
 from backend.services.flagging_service import parse_range
-from backend.services.normalize import CATALOG, Analyte, _clean_name, match_analyte
+from backend.services.normalize import CATALOG, Analyte, _clean_name, clean_unit, match_analyte
 
 # A number not preceded by a letter or "^": counts "7.4", "9.2g/dL", "2,50,000";
 # skips the 1 in "HbA1c" and the 3 in "10^3"; a number right before "^" is an
@@ -65,6 +68,13 @@ _CATALOG_PATTERNS: List[Tuple[re.Pattern, Analyte]] = sorted(
 )
 
 
+# Different tests whose names contain a catalog name. Listed so that a VLDL row
+# can never verify a Total Cholesterol value.
+_LOOKALIKES = [_alias_pattern(a) for a in (
+    "non hdl cholesterol", "vldl cholesterol", "non hdl", "vldl", "indirect bilirubin",
+    "bilirubin indirect", "direct bilirubin", "bilirubin direct")]
+
+
 @dataclass
 class _Mention:
     start: int
@@ -81,34 +91,55 @@ def _mentions(line: str, test: TestResult, analyte: Optional[Analyte]) -> List[_
 
     def add(pattern: re.Pattern, an: Optional[Analyte], ours: bool) -> None:
         for m in pattern.finditer(flat):
+            if m.end() - m.start() <= 2 and line[m.end():].lstrip().startswith("/"):
+                continue                             # the K in "K/uL" is a unit, not potassium
             if all(m.end() <= f.start or m.start() >= f.end for f in found):
                 found.append(_Mention(m.start(), m.end(), an, ours))
 
-    for pattern, an in _CATALOG_PATTERNS:            # longest aliases first
-        add(pattern, an, analyte is not None and an is analyte)
-    if analyte is None:                              # test not in the catalog: use its own name
+    if analyte is None:                              # not in the catalog: its own name goes first
         for v in sorted({_clean_name(test.name), _clean_name(test.name.split("(")[0])},
                         key=len, reverse=True):
             if v:
                 add(_alias_pattern(v), None, True)
+    for pattern in _LOOKALIKES:
+        add(pattern, None, False)
+    for pattern, an in _CATALOG_PATTERNS:            # longest aliases first
+        add(pattern, an, analyte is not None and an is analyte)
     return sorted(found, key=lambda f: f.start)
 
 
-def _norm_unit(text: str) -> str:
-    """Spelling-insensitive unit text: 'µ'/'μ' -> 'u', '³' -> '3', no spaces or '^'."""
-    t = text.lower().replace("µ", "u").replace("μ", "u").replace("³", "3")
-    return re.sub(r"[\s^]", "", t)
+def _printed_units(segment: str) -> List[str]:
+    """Unit-like words in a segment, as printed: "9.2g/dL 13-17" -> ["g/dL", ...]."""
+    words = [re.sub(r"^[\d.,]+(?=[A-Za-zµμ%/])", "", w).strip("|()[]:;,.") for w in segment.split()]
+    words = [w for w in words if w]
+    return words + [a + b for a, b in zip(words, words[1:])]      # "10^3 /uL" printed with a space
 
 
-def check_test(test: TestResult, lines: List[str]) -> Tuple[bool, bool, bool]:
-    """Return (value_verified, unit_verified, range_verified) for one test."""
+def _check_unit(test: TestResult, analyte: Optional[Analyte],
+                printed: List[str]) -> Tuple[Optional[bool], str]:
+    """Compare the LLM's unit with the printed ones. Returns (verified, unit to use)."""
+    if clean_unit(test.unit) in {clean_unit(w) for w in printed}:
+        return True, test.unit
+    if analyte is None:
+        return None, test.unit
+    known = {w: analyte.factors[clean_unit(w)] for w in printed if clean_unit(w) in analyte.factors}
+    if not known:
+        return None, test.unit
+    if analyte.factors.get(clean_unit(test.unit)) in known.values():
+        return True, test.unit                       # other spelling, same meaning
+    if len(set(known.values())) == 1:
+        return True, next(iter(known))               # the paper wins over the LLM
+    return False, test.unit
+
+
+def check_test(test: TestResult, lines: List[str]) -> dict:
+    """Fields to update on one test: verified, unit, unit_verified, range_verified."""
     analyte = match_analyte(test.name)
-    low, high = parse_range(test.reference_range)
-    bounds = [b for b in (low, high) if b is not None]
-    unit = _norm_unit(test.unit)
+    bounds = [b for b in parse_range(test.reference_range) if b is not None]
     same = lambda a, b: abs(a - b) <= 1e-9 * max(1.0, abs(b))  # noqa: E731
 
-    value_ok = unit_ok = range_ok = False
+    value_ok = range_ok = False
+    printed: List[str] = []
     for i, line in enumerate(lines):
         mentions = _mentions(line, test, analyte)
         for j, m in enumerate(mentions):
@@ -120,19 +151,24 @@ def check_test(test: TestResult, lines: List[str]) -> Tuple[bool, bool, bool]:
             if not numbers and j == len(mentions) - 1 and i + 1 < len(lines):
                 segment = lines[i + 1]               # row split across two lines
                 numbers = _numbers_in(segment)
+
+            this_range_ok = bool(bounds) and all(any(same(n, b) for n in numbers) for b in bounds)
+            range_ok |= this_range_ok
+            printed_bounds = {b for b in parse_range(segment) if b is not None}
+            if this_range_ok:
+                printed_bounds |= set(bounds)
             hits = sum(same(n, test.value) for n in numbers)
-            in_range = sum(same(b, test.value) for b in bounds)
-            value_ok |= hits > in_range
-            range_ok |= bool(bounds) and all(any(same(n, b) for n in numbers) for b in bounds)
-            unit_ok |= bool(unit) and unit in _norm_unit(segment)
-    return value_ok, unit_ok or not unit, range_ok   # a unitless test (INR) has nothing to check
+            as_bound = sum(same(b, test.value) for b in printed_bounds)
+            if hits > as_bound:
+                value_ok = True
+                printed += _printed_units(segment)   # unit must come from the row with our value
+
+    unit_ok, unit = _check_unit(test, analyte, printed)
+    return {"verified": value_ok, "unit": unit, "unit_verified": unit_ok, "range_verified": range_ok}
 
 
 def verify_report(report: ReportData, source_text: str) -> ReportData:
     """Set verified / unit_verified / range_verified on every test."""
     lines = [l for l in source_text.splitlines() if l.strip()]
-    tests = []
-    for t in report.tests:
-        v, u, r = check_test(t, lines)
-        tests.append(t.model_copy(update={"verified": v, "unit_verified": u, "range_verified": r}))
+    tests = [t.model_copy(update=check_test(t, lines)) for t in report.tests]
     return report.model_copy(update={"tests": tests})

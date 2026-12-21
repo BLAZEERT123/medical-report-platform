@@ -19,7 +19,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from backend.models.report import ReportData, TestResult
 from backend.services.llm_factory import get_llm
-from backend.services.normalize import DESCRIPTIONS
+from backend.services.normalize import DESCRIPTIONS, fmt_num
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ def _format_results(tests: List[TestResult]) -> str:
     for t in tests:
         name = t.canonical_name or t.name
         about = DESCRIPTIONS.get(t.canonical_name or "", "")
-        lines.append(f"- {name}: {t.value:g} {t.unit} (reference {t.reference_range or 'not given'})"
+        lines.append(f"- {name}: {fmt_num(t.value)} {t.unit} (reference {t.reference_range or 'not given'})"
                      f" -> {t.status.value}" + (f"; measures: {about}" if about else ""))
     return "\n".join(lines)
 
