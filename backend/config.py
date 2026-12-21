@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     anthropic_api_key: str = ""
     llm_provider: str = "gemini"
-    llm_model: str = "gemini-2.5-flash"
+    llm_model: str = "gemini-3.1-flash-lite"
     embedding_provider: str = "local"  # 'local' (free, CPU) | 'gemini' | 'openai'
 
     # OCR — leave empty to find the binaries on PATH

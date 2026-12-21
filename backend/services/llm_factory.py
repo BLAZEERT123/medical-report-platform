@@ -15,6 +15,8 @@ from backend.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+LLM_TIMEOUT_S = 60   # without a limit, an outage at the provider hangs the request forever
+
 
 # ── Custom REST-based Gemini Embeddings ───────────────────────────────────────
 # LangChain's GoogleGenerativeAIEmbeddings uses gRPC which can be blocked.
@@ -90,6 +92,8 @@ def get_llm():
             temperature=0.2,
             max_output_tokens=8192,   # increased from 2048 — long reports need more tokens
             max_retries=1,
+            timeout=LLM_TIMEOUT_S,
+            transport="rest",    # plain HTTPS; gRPC calls hung intermittently in testing
         )
     elif settings.llm_provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
@@ -98,6 +102,7 @@ def get_llm():
             anthropic_api_key=settings.anthropic_api_key,
             temperature=0.2,
             max_tokens=4096,
+            timeout=LLM_TIMEOUT_S,
         )
     else:
         from langchain_openai import ChatOpenAI
@@ -106,6 +111,7 @@ def get_llm():
             openai_api_key=settings.openai_api_key,
             temperature=0.2,
             max_tokens=4096,
+            timeout=LLM_TIMEOUT_S,
         )
 
 
