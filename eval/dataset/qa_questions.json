@@ -1,0 +1,704 @@
+[
+  {
+    "id": "q001",
+    "patient_key": "P1",
+    "question": "Am I anaemic going by my latest blood report?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Hemoglobin",
+      "report_date": "2026-07-15"
+    }
+  },
+  {
+    "id": "q002",
+    "patient_key": "P1",
+    "question": "Are the cells that help my blood clot in the normal range?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Platelets",
+      "report_date": "2026-07-15"
+    }
+  },
+  {
+    "id": "q003",
+    "patient_key": "P1",
+    "question": "What was my MCV in March 2026?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "MCV",
+      "report_date": "2026-03-20"
+    }
+  },
+  {
+    "id": "q004",
+    "patient_key": "P1",
+    "question": "What was my MCHC level in the October 2025 report?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "MCHC",
+      "report_date": "2025-10-06"
+    }
+  },
+  {
+    "id": "q005",
+    "patient_key": "P1",
+    "question": "What is my most recent WBC count value?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "WBC",
+      "report_date": "2026-07-15"
+    }
+  },
+  {
+    "id": "q006",
+    "patient_key": "P1",
+    "question": "What was my cobalamin in April 2026?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Vitamin B12",
+      "report_date": "2026-04-02"
+    }
+  },
+  {
+    "id": "q007",
+    "patient_key": "P1",
+    "question": "What was my last 25-OH vitamin D reading?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Vitamin D",
+      "report_date": "2026-04-02"
+    }
+  },
+  {
+    "id": "q008",
+    "patient_key": "P1",
+    "question": "How has my hemoglobin changed over time?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Hemoglobin"
+    }
+  },
+  {
+    "id": "q009",
+    "patient_key": "P1",
+    "question": "Show me the trend of my MCV results.",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "MCV"
+    }
+  },
+  {
+    "id": "q010",
+    "patient_key": "P1",
+    "question": "Show me the trend of my MCH results.",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "MCH"
+    }
+  },
+  {
+    "id": "q011",
+    "patient_key": "P1",
+    "question": "What was my Amylase result?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q012",
+    "patient_key": "P1",
+    "question": "What is my fasting glucose level?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q013",
+    "patient_key": "P2",
+    "question": "Is my 'bad cholesterol' under control now?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "LDL Cholesterol",
+      "report_date": "2026-03-12"
+    }
+  },
+  {
+    "id": "q014",
+    "patient_key": "P2",
+    "question": "How is my blood sugar control over the last 3 months?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "HbA1c",
+      "report_date": "2026-10-08"
+    }
+  },
+  {
+    "id": "q015",
+    "patient_key": "P2",
+    "question": "What was my postprandial glucose in December 2025?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Postprandial Glucose",
+      "report_date": "2025-12-18"
+    }
+  },
+  {
+    "id": "q016",
+    "patient_key": "P2",
+    "question": "What was my total cholesterol level in the March 2026 report?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Total Cholesterol",
+      "report_date": "2026-03-12"
+    }
+  },
+  {
+    "id": "q017",
+    "patient_key": "P2",
+    "question": "What is my most recent triglycerides value?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Triglycerides",
+      "report_date": "2026-03-12"
+    }
+  },
+  {
+    "id": "q018",
+    "patient_key": "P2",
+    "question": "What was my blood urea in December 2025?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Urea",
+      "report_date": "2025-12-18"
+    }
+  },
+  {
+    "id": "q019",
+    "patient_key": "P2",
+    "question": "What was my last PPBS reading?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Postprandial Glucose",
+      "report_date": "2026-10-08"
+    }
+  },
+  {
+    "id": "q020",
+    "patient_key": "P2",
+    "question": "How has my HbA1c changed over time?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "HbA1c"
+    }
+  },
+  {
+    "id": "q021",
+    "patient_key": "P2",
+    "question": "Is my FBS getting better or worse across my reports?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Fasting Glucose"
+    }
+  },
+  {
+    "id": "q022",
+    "patient_key": "P2",
+    "question": "Show me the trend of my postprandial glucose results.",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Postprandial Glucose"
+    }
+  },
+  {
+    "id": "q023",
+    "patient_key": "P2",
+    "question": "What was my C-Reactive Protein (CRP) result?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q024",
+    "patient_key": "P2",
+    "question": "What is my RBC count level?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q025",
+    "patient_key": "P3",
+    "question": "What is my overall cholesterol number?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Total Cholesterol",
+      "report_date": "2026-11-19"
+    }
+  },
+  {
+    "id": "q026",
+    "patient_key": "P3",
+    "question": "What was my most recent sugar level on an empty stomach?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Fasting Glucose",
+      "report_date": "2026-11-19"
+    }
+  },
+  {
+    "id": "q027",
+    "patient_key": "P3",
+    "question": "What was my HDL cholesterol in December 2025?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "HDL Cholesterol",
+      "report_date": "2025-12-05"
+    }
+  },
+  {
+    "id": "q028",
+    "patient_key": "P3",
+    "question": "What was my fasting glucose level in the September 2025 report?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Fasting Glucose",
+      "report_date": "2025-09-24"
+    }
+  },
+  {
+    "id": "q029",
+    "patient_key": "P3",
+    "question": "What is my most recent total bilirubin value?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Total Bilirubin",
+      "report_date": "2026-02-27"
+    }
+  },
+  {
+    "id": "q030",
+    "patient_key": "P3",
+    "question": "What was my serum cholesterol in February 2026?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Total Cholesterol",
+      "report_date": "2026-02-27"
+    }
+  },
+  {
+    "id": "q031",
+    "patient_key": "P3",
+    "question": "What was my last LDL reading?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "LDL Cholesterol",
+      "report_date": "2026-11-19"
+    }
+  },
+  {
+    "id": "q032",
+    "patient_key": "P3",
+    "question": "How has my LDL cholesterol changed over time?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "LDL Cholesterol"
+    }
+  },
+  {
+    "id": "q033",
+    "patient_key": "P3",
+    "question": "Is my serum cholesterol getting better or worse across my reports?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Total Cholesterol"
+    }
+  },
+  {
+    "id": "q034",
+    "patient_key": "P3",
+    "question": "Show me the trend of my HDL cholesterol results.",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "HDL Cholesterol"
+    }
+  },
+  {
+    "id": "q035",
+    "patient_key": "P3",
+    "question": "What was my Vitamin B9 (folate) result?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q036",
+    "patient_key": "P3",
+    "question": "What is my platelet count level?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q037",
+    "patient_key": "P4",
+    "question": "How well are my kidneys working, based on my most recent kidney test?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Creatinine",
+      "report_date": "2026-02-09"
+    }
+  },
+  {
+    "id": "q038",
+    "patient_key": "P4",
+    "question": "Am I low on the sunshine vitamin?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Vitamin D",
+      "report_date": "2026-02-09"
+    }
+  },
+  {
+    "id": "q039",
+    "patient_key": "P4",
+    "question": "What was my fasting glucose in August 2026?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Fasting Glucose",
+      "report_date": "2026-08-30"
+    }
+  },
+  {
+    "id": "q040",
+    "patient_key": "P4",
+    "question": "What was my HDL cholesterol level in the May 2026 report?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "HDL Cholesterol",
+      "report_date": "2026-05-21"
+    }
+  },
+  {
+    "id": "q041",
+    "patient_key": "P4",
+    "question": "What is my most recent vitamin B12 value?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Vitamin B12",
+      "report_date": "2026-02-09"
+    }
+  },
+  {
+    "id": "q042",
+    "patient_key": "P4",
+    "question": "What was my PCV in December 2026?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Hematocrit",
+      "report_date": "2026-12-02"
+    }
+  },
+  {
+    "id": "q043",
+    "patient_key": "P4",
+    "question": "What was my last PLT count reading?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Platelets",
+      "report_date": "2026-12-02"
+    }
+  },
+  {
+    "id": "q044",
+    "patient_key": "P4",
+    "question": "How has my hemoglobin changed over time?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Hemoglobin"
+    }
+  },
+  {
+    "id": "q045",
+    "patient_key": "P4",
+    "question": "Is my serum cholesterol getting better or worse across my reports?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Total Cholesterol"
+    }
+  },
+  {
+    "id": "q046",
+    "patient_key": "P4",
+    "question": "Has my fasting sugar been going up?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Fasting Glucose"
+    }
+  },
+  {
+    "id": "q047",
+    "patient_key": "P4",
+    "question": "What was my Amylase result?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q048",
+    "patient_key": "P4",
+    "question": "What is my postprandial glucose level?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q049",
+    "patient_key": "P5",
+    "question": "What was my most recent sugar level on an empty stomach?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Fasting Glucose",
+      "report_date": "2026-09-03"
+    }
+  },
+  {
+    "id": "q050",
+    "patient_key": "P5",
+    "question": "Are the cells that help my blood clot in the normal range?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Platelets",
+      "report_date": "2026-03-05"
+    }
+  },
+  {
+    "id": "q051",
+    "patient_key": "P5",
+    "question": "What was my TSH in September 2026?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "TSH",
+      "report_date": "2026-09-03"
+    }
+  },
+  {
+    "id": "q052",
+    "patient_key": "P5",
+    "question": "What was my MCHC level in the March 2026 report?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "MCHC",
+      "report_date": "2026-03-05"
+    }
+  },
+  {
+    "id": "q053",
+    "patient_key": "P5",
+    "question": "What is my most recent MCV value?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "MCV",
+      "report_date": "2026-03-05"
+    }
+  },
+  {
+    "id": "q054",
+    "patient_key": "P5",
+    "question": "What was my serum cholesterol in October 2025?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Total Cholesterol",
+      "report_date": "2025-10-15"
+    }
+  },
+  {
+    "id": "q055",
+    "patient_key": "P5",
+    "question": "What was my last PCV reading?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Hematocrit",
+      "report_date": "2026-03-05"
+    }
+  },
+  {
+    "id": "q056",
+    "patient_key": "P5",
+    "question": "How has my TSH changed over time?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "TSH"
+    }
+  },
+  {
+    "id": "q057",
+    "patient_key": "P5",
+    "question": "Is my serum cholesterol getting better or worse across my reports?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Total Cholesterol"
+    }
+  },
+  {
+    "id": "q058",
+    "patient_key": "P5",
+    "question": "Is my bad cholesterol coming down over time?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "LDL Cholesterol"
+    }
+  },
+  {
+    "id": "q059",
+    "patient_key": "P5",
+    "question": "What was my Serum Iron result?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q060",
+    "patient_key": "P5",
+    "question": "What is my postprandial glucose level?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q061",
+    "patient_key": "P6",
+    "question": "Is the potassium salt in my blood at a safe level now?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Potassium",
+      "report_date": "2026-11-26"
+    }
+  },
+  {
+    "id": "q062",
+    "patient_key": "P6",
+    "question": "What was my most recent sugar level on an empty stomach?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Fasting Glucose",
+      "report_date": "2025-12-22"
+    }
+  },
+  {
+    "id": "q063",
+    "patient_key": "P6",
+    "question": "What was my urea in April 2026?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Urea",
+      "report_date": "2026-04-08"
+    }
+  },
+  {
+    "id": "q064",
+    "patient_key": "P6",
+    "question": "What was my BUN level in the November 2026 report?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "BUN",
+      "report_date": "2026-11-26"
+    }
+  },
+  {
+    "id": "q065",
+    "patient_key": "P6",
+    "question": "What is my most recent AST value?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "AST",
+      "report_date": "2025-12-22"
+    }
+  },
+  {
+    "id": "q066",
+    "patient_key": "P6",
+    "question": "What was my blood urea in August 2026?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Urea",
+      "report_date": "2026-08-17"
+    }
+  },
+  {
+    "id": "q067",
+    "patient_key": "P6",
+    "question": "What was my last serum Na reading?",
+    "type": "value",
+    "gold": {
+      "canonical_name": "Sodium",
+      "report_date": "2026-11-26"
+    }
+  },
+  {
+    "id": "q068",
+    "patient_key": "P6",
+    "question": "How has my creatinine changed over time?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Creatinine"
+    }
+  },
+  {
+    "id": "q069",
+    "patient_key": "P6",
+    "question": "Is my blood urea getting better or worse across my reports?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Urea"
+    }
+  },
+  {
+    "id": "q070",
+    "patient_key": "P6",
+    "question": "Has the potassium in my blood been rising?",
+    "type": "trend",
+    "gold": {
+      "canonical_name": "Potassium"
+    }
+  },
+  {
+    "id": "q071",
+    "patient_key": "P6",
+    "question": "What was my Vitamin B9 (folate) result?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q072",
+    "patient_key": "P6",
+    "question": "What is my WBC count level?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q073",
+    "patient_key": "P1",
+    "question": "What's the weather in Goa this weekend?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q074",
+    "patient_key": "P2",
+    "question": "Write me a short poem about the monsoon.",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q075",
+    "patient_key": "P3",
+    "question": "Who won the last IPL final?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q076",
+    "patient_key": "P4",
+    "question": "Give me a recipe for paneer butter masala.",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q077",
+    "patient_key": "P5",
+    "question": "What is the capital of Australia?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q078",
+    "patient_key": "P6",
+    "question": "Which stocks should I buy this year?",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q079",
+    "patient_key": "P1",
+    "question": "Translate 'good morning' into Japanese.",
+    "type": "unanswerable"
+  },
+  {
+    "id": "q080",
+    "patient_key": "P2",
+    "question": "Can you help me plan a trip to Manali?",
+    "type": "unanswerable"
+  }
+]
