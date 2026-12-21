@@ -70,6 +70,7 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=0, help="only the first N questions")
     parser.add_argument("--questions", default="qa_questions.json",
                         help="question file in eval/dataset/ (e.g. qa_heldout.json)")
+    parser.add_argument("--sweep-only", action="store_true", help="only Part 1 (no LLM calls)")
     args = parser.parse_args()
 
     gt = ec.load_ground_truth()
@@ -96,6 +97,9 @@ def main() -> None:
         mark = "  <- configured" if abs(row["threshold"] - get_settings().min_evidence_similarity) < 1e-9 else ""
         print(f"{row['threshold']:>9.2f} {row['answerable_passed']:>18.1%} "
               f"{row['unanswerable_blocked']:>21.1%}{mark}")
+
+    if args.sweep_only:
+        return
 
     # ── Part 2: full pipeline ────────────────────────────────────────────────
     cache = ec.LLMCache("qa")

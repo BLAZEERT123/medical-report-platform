@@ -10,6 +10,7 @@ pydantic-settings==2.14.2
 SQLAlchemy==2.0.51
 pandas==3.0.3
 numpy==2.5.1
+scipy==1.18.0
 
 # ── Retrieval ────────────────────────────────────────────────────────────────
 chromadb==1.5.9

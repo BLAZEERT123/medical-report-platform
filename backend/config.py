@@ -38,7 +38,8 @@ class Settings(BaseSettings):
     # Retrieval
     retrieval_top_k: int = 5
     # Evidence gate: below this cosine similarity we refuse instead of answering.
-    # Chosen from the abstention evaluation (scripts/eval_qa.py).
+    # Chosen on the dev questions (scripts/eval_qa.py --sweep-only): keeps ~98% of answerable
+    # questions. It is only the first filter; the LLM must still refuse with NOT_IN_CONTEXT.
     min_evidence_similarity: float = 0.30
 
     # Server

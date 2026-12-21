@@ -7,8 +7,9 @@ we check each test against the source text in plain Python.
 
 For every line that names the test, we look at its SEGMENT: the text after the
 test's name and before the next test's name on that line (two-column reports
-put two tests on one line). If the segment has no numbers at all, the row was
-split by OCR and we use the next line instead.
+put two tests on one line). If the name's line has no numbers, the row is spread
+over several lines (some PDFs put every cell on its own line), so we read on for
+up to 4 lines, stopping at the next test's name.
 
   value verified  the extracted value appears in the segment MORE times than it
                   appears among the printed range bounds — so an LLM that copied
@@ -83,8 +84,15 @@ class _Mention:
     ours: bool
 
 
-def _mentions(line: str, test: TestResult, analyte: Optional[Analyte]) -> List[_Mention]:
-    """All test-name mentions on a line; longer names win where they overlap
+def _own_patterns(name: str) -> List[re.Pattern]:
+    """Patterns for a test's name exactly as extracted, with and without its brackets."""
+    names = {_clean_name(name), _clean_name(name.split("(")[0])} - {""}
+    return [_alias_pattern(n) for n in sorted(names, key=len, reverse=True)]
+
+
+def _mentions(line: str, test: TestResult, analyte: Optional[Analyte],
+              other_names: List[str]) -> List[_Mention]:
+    """All test-name mentions on a line; earlier/longer names win where they overlap
     ("glycated haemoglobin" beats the "haemoglobin" inside it)."""
     flat = _flat(line)
     found: List[_Mention] = []
@@ -96,11 +104,11 @@ def _mentions(line: str, test: TestResult, analyte: Optional[Analyte]) -> List[_
             if all(m.end() <= f.start or m.start() >= f.end for f in found):
                 found.append(_Mention(m.start(), m.end(), an, ours))
 
-    if analyte is None:                              # not in the catalog: its own name goes first
-        for v in sorted({_clean_name(test.name), _clean_name(test.name.split("(")[0])},
-                        key=len, reverse=True):
-            if v:
-                add(_alias_pattern(v), None, True)
+    # Names from this report first, longest first, then the general catalog
+    named = [(p, True) for p in _own_patterns(test.name)]
+    named += [(p, False) for n in other_names for p in _own_patterns(n)]
+    for pattern, ours in sorted(named, key=lambda x: (-len(x[0].pattern), not x[1])):
+        add(pattern, None, ours)
     for pattern in _LOOKALIKES:
         add(pattern, None, False)
     for pattern, an in _CATALOG_PATTERNS:            # longest aliases first
@@ -132,7 +140,19 @@ def _check_unit(test: TestResult, analyte: Optional[Analyte],
     return False, test.unit
 
 
-def check_test(test: TestResult, lines: List[str]) -> dict:
+def _segment(lines: List[str], i: int, start: int, end: Optional[int], is_mention) -> str:
+    """Text belonging to a test name found on line i (see module docstring)."""
+    segment = lines[i][start:end]
+    if end is not None or _numbers_in(segment):
+        return segment
+    for line in lines[i + 1:i + 5]:
+        if is_mention(line):
+            break
+        segment += " " + line
+    return segment
+
+
+def check_test(test: TestResult, lines: List[str], other_names: List[str]) -> dict:
     """Fields to update on one test: verified, unit, unit_verified, range_verified."""
     analyte = match_analyte(test.name)
     bounds = [b for b in parse_range(test.reference_range) if b is not None]
@@ -141,16 +161,14 @@ def check_test(test: TestResult, lines: List[str]) -> dict:
     value_ok = range_ok = False
     printed: List[str] = []
     for i, line in enumerate(lines):
-        mentions = _mentions(line, test, analyte)
+        mentions = _mentions(line, test, analyte, other_names)
         for j, m in enumerate(mentions):
             if not m.ours:
                 continue
-            seg_end = mentions[j + 1].start if j + 1 < len(mentions) else len(line)
-            segment = line[m.end:seg_end]
+            end = mentions[j + 1].start if j + 1 < len(mentions) else None
+            segment = _segment(lines, i, m.end, end,
+                               lambda l: bool(_mentions(l, test, analyte, other_names)))
             numbers = _numbers_in(segment)
-            if not numbers and j == len(mentions) - 1 and i + 1 < len(lines):
-                segment = lines[i + 1]               # row split across two lines
-                numbers = _numbers_in(segment)
 
             this_range_ok = bool(bounds) and all(any(same(n, b) for n in numbers) for b in bounds)
             range_ok |= this_range_ok
@@ -170,5 +188,8 @@ def check_test(test: TestResult, lines: List[str]) -> dict:
 def verify_report(report: ReportData, source_text: str) -> ReportData:
     """Set verified / unit_verified / range_verified on every test."""
     lines = [l for l in source_text.splitlines() if l.strip()]
-    tests = [t.model_copy(update=check_test(t, lines)) for t in report.tests]
+    tests = []
+    for t in report.tests:
+        others = [o.name for o in report.tests if o is not t and o.name != t.name]
+        tests.append(t.model_copy(update=check_test(t, lines, others)))
     return report.model_copy(update={"tests": tests})

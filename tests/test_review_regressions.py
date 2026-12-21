@@ -224,3 +224,29 @@ def test_trend_text_has_no_exponents_or_lost_digits():
     [t] = compute_trends([_row("2026-01-01", "Rare", 150000, "x", 1), _row("2026-02-01", "Rare", 1234.5, "x", 2)])
     text = trend_sentence(t)
     assert "150000 on" in text and "1234.5 on" in text and "e+" not in text
+
+
+# ── PDFs that put every table cell on its own line (found by the extraction eval) ──
+
+CELLS = """Haemoglobin
+(Hb)
+120 - 155
+64
+g/L
+Mystery Marker
+5 - 9
+7
+U
+Vitamin D (25-Hydroxy)
+30.0 - 100.0
+17.8
+ng/mL"""
+
+
+@pytest.mark.parametrize("value,expected", [(64, True), (120, False), (7, False)])
+def test_one_cell_per_line(value, expected):
+    out = _run(CELLS, _t("Haemoglobin (Hb)", value, "g/L", "120 - 155"),
+               _t("Mystery Marker", 7, "U", "5 - 9"),
+               _t("Vitamin D (25-Hydroxy)", 17.8, "ng/mL", "30.0 - 100.0"))
+    assert out[0].verified is expected
+    assert out[1].verified and out[2].verified
