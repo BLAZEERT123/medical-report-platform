@@ -37,6 +37,7 @@ from backend.services import (
     verification,
 )
 from backend.services.trends import compute_trends, trend_sentence
+from backend.utils.errors import AI_BUSY_MESSAGE, is_provider_busy
 from backend.utils.timing import collector as timing_collector
 
 logger = logging.getLogger(__name__)
@@ -96,6 +97,8 @@ def upload_report(patient_id: int = Form(...), file: UploadFile = File(...)):
         structured: ReportData = extraction_service.extract_structured_data(ocr_result.text)
     except ValueError as exc:
         logger.error("Extraction failed for '%s': %s", filename, exc)
+        if is_provider_busy(exc):        # not the file's fault
+            raise HTTPException(status_code=503, detail=AI_BUSY_MESSAGE)
         raise HTTPException(status_code=422, detail="Could not find lab results in this file.")
 
     # ── 4. Verify against source text, normalize, flag (all deterministic) ───

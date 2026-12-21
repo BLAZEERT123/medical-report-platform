@@ -15,7 +15,7 @@ from backend.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-LLM_TIMEOUT_S = 60   # without a limit, an outage at the provider hangs the request forever
+LLM_TIMEOUT_S = 30   # normal calls take 2-10 s; without a limit an outage hangs forever
 
 
 # ── Custom REST-based Gemini Embeddings ───────────────────────────────────────
@@ -81,7 +81,14 @@ class GeminiRestEmbeddings(Embeddings):
 
 @lru_cache(maxsize=1)
 def get_llm():
-    """Return a cached LangChain chat model based on configured provider."""
+    """The configured chat model. A call that times out is retried once, because
+    provider hangs are usually short."""
+    return _build_llm().with_retry(
+        retry_if_exception_type=(_requests.exceptions.Timeout, _requests.exceptions.ConnectionError),
+        stop_after_attempt=2)
+
+
+def _build_llm():
     settings = get_settings()
 
     if settings.llm_provider == "gemini":

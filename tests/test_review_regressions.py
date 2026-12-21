@@ -250,3 +250,30 @@ def test_one_cell_per_line(value, expected):
                _t("Vitamin D (25-Hydroxy)", 17.8, "ng/mL", "30.0 - 100.0"))
     assert out[0].verified is expected
     assert out[1].verified and out[2].verified
+
+
+def test_provider_outage_is_not_blamed_on_the_file():
+    from backend.utils.errors import is_provider_busy
+    assert is_provider_busy(ValueError("Structured extraction failed: Read timed out. (read timeout=30.0)"))
+    assert is_provider_busy(ValueError("429 POST ... You exceeded your current quota"))
+    assert not is_provider_busy(ValueError("LLM did not return valid JSON"))
+
+
+def test_a_hung_llm_call_is_retried_once(monkeypatch):
+    import requests
+    from langchain_core.runnables import RunnableLambda
+    from backend.services import llm_factory
+    calls = []
+
+    def flaky(_):
+        calls.append(1)
+        if len(calls) == 1:
+            raise requests.exceptions.ReadTimeout("hung")
+        return "ok"
+
+    monkeypatch.setattr(llm_factory, "_build_llm", lambda: RunnableLambda(flaky))
+    llm_factory.get_llm.cache_clear()
+    try:
+        assert llm_factory.get_llm().invoke("hi") == "ok" and len(calls) == 2
+    finally:
+        llm_factory.get_llm.cache_clear()

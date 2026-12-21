@@ -72,7 +72,10 @@ export default function UploadTab({ patient, lastUpload, setLastUpload, onUpload
             <input
               type="file"
               ref={fileInputRef}
-              onChange={(e) => chooseFile(e.target.files[0])}
+              onChange={(e) => {
+                chooseFile(e.target.files[0]);
+                e.target.value = '';   // so choosing the same file again still fires onChange
+              }}
               style={{ display: 'none' }}
               accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp"
             />

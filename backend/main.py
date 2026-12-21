@@ -40,7 +40,7 @@ app.include_router(qa.router)
 @app.on_event("startup")
 async def _create_data_dirs():
     """Ensure required data directories exist at startup."""
-    for d in ["./data", "./data/chroma", "./backend/data/synthetic_reports"]:
+    for d in ["./data", "./data/chroma"]:
         Path(d).mkdir(parents=True, exist_ok=True)
 
 
