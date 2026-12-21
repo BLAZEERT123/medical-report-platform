@@ -85,7 +85,8 @@ def extract_text(html: str) -> tuple[str, str]:
     in links, which plain get_text() would break into separate lines)."""
     soup = BeautifulSoup(html, "html.parser")
     title = (soup.find("h1").get_text(" ", strip=True) if soup.find("h1") else "MedlinePlus")
-    root = soup.find("article") or soup.find("main") or soup.body
+    # Lab-test pages keep content in <article>; condition pages in #topic-summary
+    root = soup.find(id="topic-summary") or soup.find("article") or soup.find("main") or soup.body
     for tag in root.find_all(["script", "style", "nav", "aside", "footer"]):
         tag.decompose()
 

@@ -105,6 +105,42 @@ CATALOG: tuple[Analyte, ...] = (
     Analyte("INR", "", ("inr", "pt inr"), {"": 1.0, "ratio": 1.0}, None, 5.0),
 )
 
+# Plain-English meaning of each test. Added to the searchable chunk text so lay
+# questions ("cells that help my blood clot") can find the right row, and shown
+# to the LLM so it can explain terms. Wording follows MedlinePlus descriptions.
+DESCRIPTIONS: dict[str, str] = {
+    "Hemoglobin": "oxygen-carrying protein in red blood cells; low levels mean anemia",
+    "WBC": "white blood cells that fight infection",
+    "Platelets": "cells that help the blood clot",
+    "RBC": "red blood cells that carry oxygen",
+    "Hematocrit": "share of the blood made up of red blood cells",
+    "MCV": "average size of red blood cells",
+    "MCH": "average amount of hemoglobin in each red blood cell",
+    "MCHC": "concentration of hemoglobin in red blood cells",
+    "Glucose": "blood sugar",
+    "Fasting Glucose": "blood sugar measured on an empty stomach",
+    "Postprandial Glucose": "blood sugar measured after a meal",
+    "HbA1c": "average blood sugar over the past 3 months; used for diabetes control",
+    "Creatinine": "waste product filtered by the kidneys; shows how well the kidneys work",
+    "Urea": "waste product removed by the kidneys",
+    "BUN": "blood urea nitrogen, a kidney function marker",
+    "Sodium": "electrolyte that controls fluid balance",
+    "Potassium": "electrolyte needed for heart and muscle function",
+    "Chloride": "electrolyte that helps keep fluid and acid balance",
+    "Uric Acid": "waste product linked to gout and kidney stones",
+    "Total Cholesterol": "total fat-like substance in the blood",
+    "LDL Cholesterol": "the 'bad' cholesterol that can build up in arteries",
+    "HDL Cholesterol": "the 'good' cholesterol that removes other cholesterol",
+    "Triglycerides": "a type of fat in the blood",
+    "ALT": "liver enzyme; high levels can mean liver damage",
+    "AST": "liver enzyme; high levels can mean liver or muscle damage",
+    "Total Bilirubin": "yellow pigment processed by the liver",
+    "TSH": "thyroid stimulating hormone; shows how the thyroid is working",
+    "Vitamin D": "vitamin needed for strong bones, made by the body from sunlight",
+    "Vitamin B12": "vitamin needed for nerves and red blood cells",
+    "INR": "how long the blood takes to clot",
+}
+
 _BY_ALIAS: dict[str, Analyte] = {alias: a for a in CATALOG for alias in a.aliases}
 
 
@@ -152,4 +188,4 @@ def to_standard_unit(analyte: Analyte, value: float, raw_unit: str) -> Optional[
     factor = analyte.factors.get(clean_unit(raw_unit))
     if factor is None:
         return None
-    return round(value * factor, 4)
+    return round(value * factor, 2)

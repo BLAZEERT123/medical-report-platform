@@ -40,8 +40,19 @@ def test_row_chunk_text_is_self_contained():
                         lab_name="City Lab", tests=[])
     t = TestResult(name="Hb", value=9.2, unit="g/dL", reference_range="13-17",
                    status=TestStatus.ABNORMAL, canonical_name="Hemoglobin")
-    assert row_chunk_text(t, report) == ("Hemoglobin (Hb): 9.2 g/dL, reference range 13-17. "
-                                        "Status: ABNORMAL. From CBC report dated 2026-03-10, City Lab.")
+    assert row_chunk_text(t, report) == (
+        "Hemoglobin (Hb) [oxygen-carrying protein in red blood cells; low levels mean anemia]: "
+        "9.2 g/dL, reference range 13-17. Status: ABNORMAL. "
+        "From CBC report dated 10 March 2026 (2026-03-10), City Lab.")
+
+
+def test_parse_intent():
+    from backend.services.retrieval import parse_intent
+    assert parse_intent("What was my HbA1c in March 2026?").month == "2026-03"
+    assert parse_intent("my most recent WBC").latest is True
+    assert parse_intent("Is my urea getting better or worse?").trend is True
+    i = parse_intent("Am I anaemic?")
+    assert (i.month, i.latest, i.trend) == (None, False, False)
 
 
 # ── Citation checking ────────────────────────────────────────────────────────

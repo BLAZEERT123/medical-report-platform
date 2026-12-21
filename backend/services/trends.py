@@ -19,6 +19,8 @@ from typing import List
 
 import pandas as pd
 
+from backend.services.normalize import DESCRIPTIONS
+
 STABLE_PCT = 5.0   # changes within ±5% are reported as "stable"
 
 
@@ -69,10 +71,12 @@ def compute_trends(history: List[dict]) -> List[dict]:
 def trend_sentence(t: dict) -> str:
     """Plain-English fact for one trend — used as searchable evidence for Q&A."""
     pts = t["points"]
+    about = f" [{DESCRIPTIONS[t['test']]}]" if t["test"] in DESCRIPTIONS else ""
     if len(pts) < 2:
-        return (f"{t['test']} trend: only one result so far, {pts[0]['value']:g} {t['unit']} "
+        return (f"{t['test']}{about} trend: only one result so far, {pts[0]['value']:g} {t['unit']} "
                 f"on {pts[0]['date']} ({pts[0]['status']}).")
     series = ", ".join(f"{p['value']:g} on {p['date']}" for p in pts)
-    return (f"{t['test']} trend over {t['days']} days: {series} ({t['unit']}). "
+    return (f"{t['test']}{about} trend, change over time across {len(pts)} reports and "
+            f"{t['days']} days: {series} ({t['unit']}). "
             f"Change {t['change']:+g} {t['unit']} ({t['pct_change']:+.1f}%), direction {t['direction']}. "
             f"Status went from {pts[0]['status']} to {pts[-1]['status']}.")

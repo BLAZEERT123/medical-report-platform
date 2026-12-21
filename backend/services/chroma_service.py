@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+from datetime import datetime
 from typing import List, Optional
 
 import chromadb
@@ -25,6 +26,7 @@ from chromadb.config import Settings as ChromaSettings
 from backend.config import get_settings
 from backend.models.report import ReportData, TestResult
 from backend.services.llm_factory import get_embeddings
+from backend.services.normalize import DESCRIPTIONS
 
 logger = logging.getLogger(__name__)
 _client: Optional[chromadb.ClientAPI] = None
@@ -75,21 +77,33 @@ def embed_query(query: str) -> List[float]:
 
 # ── Chunk builders ───────────────────────────────────────────────────────────
 
+def human_date(iso: str) -> str:
+    """'2026-03-14' -> '14 March 2026 (2026-03-14)' so "in March 2026" can match."""
+    try:
+        d = datetime.strptime(iso, "%Y-%m-%d")
+        return f"{d.day} {d.strftime('%B %Y')} ({iso})"
+    except (TypeError, ValueError):
+        return iso
+
+
 def row_chunk_text(t: TestResult, report: ReportData) -> str:
     """One self-contained sentence per result, so a single chunk answers
-    'what is my X?' without depending on neighbouring rows."""
+    'what is my X?' without depending on neighbouring rows. The plain-English
+    description lets lay questions ("cells that help my blood clot") match."""
     name = t.name if not t.canonical_name or t.canonical_name.lower() == t.name.lower() \
         else f"{t.canonical_name} ({t.name})"
+    about = DESCRIPTIONS.get(t.canonical_name or "")
+    about = f" [{about}]" if about else ""
     ref = f", reference range {t.reference_range}" if t.reference_range else ""
-    return (f"{name}: {t.value:g} {t.unit}{ref}. Status: {t.status.value}. "
-            f"From {report.report_type.value} report dated {report.report_date}"
+    return (f"{name}{about}: {t.value:g} {t.unit}{ref}. Status: {t.status.value}. "
+            f"From {report.report_type.value} report dated {human_date(report.report_date)}"
             f"{', ' + report.lab_name if report.lab_name and report.lab_name != 'Unknown' else ''}.")
 
 
 def report_header_text(report: ReportData) -> str:
     flagged = [t for t in report.tests if t.status.value in ("BORDERLINE", "ABNORMAL", "CRITICAL")]
     flagged_txt = ", ".join(f"{t.canonical_name or t.name} ({t.status.value})" for t in flagged)
-    return (f"{report.report_type.value} report dated {report.report_date}"
+    return (f"{report.report_type.value} report dated {human_date(report.report_date)}"
             f"{' from ' + report.lab_name if report.lab_name and report.lab_name != 'Unknown' else ''}"
             f"{', ordered by ' + report.doctor if report.doctor and report.doctor != 'Unknown' else ''}. "
             f"{len(report.tests)} tests. "
@@ -127,7 +141,8 @@ def index_report(report: ReportData, report_id: int, patient_id: int) -> int:
     """Index one header chunk + one chunk per test row into Store A."""
     source = f"Your {report.report_type.value} report ({report.report_date})"
     base = {"patient_id": patient_id, "report_id": report_id,
-            "report_date": report.report_date, "report_type": report.report_type.value,
+            "report_date": report.report_date, "report_month": report.report_date[:7],
+            "report_type": report.report_type.value,
             "source_name": source}
     texts = [report_header_text(report)]
     metas = [{**base, "kind": "header", "test": ""}]

@@ -33,8 +33,8 @@ def load_ground_truth() -> list[dict]:
     return json.loads((DATASET / "ground_truth.json").read_text(encoding="utf-8"))
 
 
-def load_questions() -> list[dict]:
-    return json.loads((DATASET / "qa_questions.json").read_text(encoding="utf-8"))
+def load_questions(filename: str = "qa_questions.json") -> list[dict]:
+    return json.loads((DATASET / filename).read_text(encoding="utf-8"))
 
 
 def patient_ids(gt: list[dict]) -> dict[str, int]:

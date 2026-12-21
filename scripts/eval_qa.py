@@ -68,10 +68,12 @@ def ask(q: dict, pid: int, cache: ec.LLMCache) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0, help="only the first N questions")
+    parser.add_argument("--questions", default="qa_questions.json",
+                        help="question file in eval/dataset/ (e.g. qa_heldout.json)")
     args = parser.parse_args()
 
     gt = ec.load_ground_truth()
-    questions = ec.load_questions()[: args.limit or None]
+    questions = ec.load_questions(args.questions)[: args.limit or None]
     pids = ec.patient_ids(gt)
     k = get_settings().retrieval_top_k
 
@@ -135,7 +137,8 @@ def main() -> None:
         "unanswerable": {"n": len(U), "refused": pct([r["refused"] for r in U])},
         "invalid_citations_total": sum(r["invalid_citations"] for r in rows),
     }
-    path = ec.save_results("qa", {"summary": summary, "gate_sweep": sweep, "rows": rows})
+    suffix = "" if args.questions == "qa_questions.json" else "_" + args.questions.split(".")[0]
+    path = ec.save_results("qa" + suffix, {"summary": summary, "gate_sweep": sweep, "rows": rows})
 
     a, u = summary["answerable"], summary["unanswerable"]
     print(f"\nAnswerable questions (n={a['n']}): answered {a['answered']:.1%}, grounded "

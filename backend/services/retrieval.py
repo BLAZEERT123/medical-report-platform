@@ -15,6 +15,7 @@ evidence to answer at all (abstention).
 """
 from __future__ import annotations
 
+import calendar
 import logging
 import re
 from dataclasses import dataclass
@@ -115,11 +116,68 @@ def search(collection, query: str, top_k: int = 5, mode: Mode = "hybrid",
             for d, s in zip(best, sims)]
 
 
+# ── Query intent ─────────────────────────────────────────────────────────────
+# Similarity search cannot understand time: "most recent" is not a meaning that
+# embeddings or keywords capture, and chunks of the same test from different
+# dates look almost identical. So we read three simple intents from the question
+# and apply them as metadata filters / re-ordering rules on top of the search.
+
+_MONTHS = {name.lower(): i for i, name in enumerate(calendar.month_name) if name}
+_MONTHS.update({name.lower(): i for i, name in enumerate(calendar.month_abbr) if name})
+_MONTH_YEAR = re.compile(r"\b(" + "|".join(sorted(_MONTHS, key=len, reverse=True)) + r")\.?\s+(\d{4})\b")
+_LATEST = re.compile(r"\b(latest|most recent|recent|last|current|currently|now|newest)\b")
+_TREND = re.compile(r"\b(trend|trends|over time|change|changed|changing|rising|risen|falling|"
+                    r"increas\w*|decreas\w*|better or worse|improv\w*|worsen\w*|progress\w*|"
+                    r"history|across)\b")
+
+
+@dataclass
+class Intent:
+    month: Optional[str] = None   # "2026-03" when the question names a month and year
+    latest: bool = False          # "latest", "most recent", "now", ...
+    trend: bool = False           # "over time", "rising", "better or worse", ...
+
+
+def parse_intent(query: str) -> Intent:
+    q = query.lower()
+    m = _MONTH_YEAR.search(q)
+    month = f"{m.group(2)}-{_MONTHS[m.group(1)]:02d}" if m else None
+    return Intent(month=month, latest=bool(_LATEST.search(q)), trend=bool(_TREND.search(q)))
+
+
+def _keep_newest_per_test(hits: List[Hit]) -> List[Hit]:
+    """For "latest" questions: drop older rows of a test when a newer one was retrieved."""
+    newest: Dict[str, str] = {}
+    for h in hits:
+        if h.metadata.get("kind") == "test":
+            t, d = h.metadata.get("test"), h.metadata.get("report_date", "")
+            newest[t] = max(newest.get(t, ""), d)
+    return [h for h in hits if h.metadata.get("kind") != "test"
+            or h.metadata.get("report_date") == newest[h.metadata.get("test")]]
+
+
 @timed("search_reports")
-def search_reports(query: str, patient_id: int, top_k: int = 5, mode: Mode = "hybrid") -> List[Hit]:
-    """Search only this patient's report chunks."""
-    return search(chroma_service.report_collection(), query, top_k, mode,
-                  where={"patient_id": patient_id})
+def search_reports(query: str, patient_id: int, top_k: int = 5, mode: Mode = "hybrid",
+                   use_intent: bool = True) -> List[Hit]:
+    """Search only this patient's report chunks, then apply time/trend intent."""
+    col = chroma_service.report_collection()
+    patient = {"patient_id": patient_id}
+    if not use_intent:
+        return search(col, query, top_k, mode, where=patient)
+
+    intent = parse_intent(query)
+    pool = max(top_k * 3, 15)   # over-fetch so the rules below have candidates to work with
+    hits: List[Hit] = []
+    if intent.month:            # metadata filter; fall back to all reports if that month is empty
+        hits = search(col, query, pool, mode,
+                      where={"$and": [patient, {"report_month": intent.month}]})
+    if not hits:
+        hits = search(col, query, pool, mode, where=patient)
+    if intent.latest and not intent.month:
+        hits = _keep_newest_per_test(hits)
+    if intent.trend:            # computed trend facts first (stable sort keeps search order)
+        hits = sorted(hits, key=lambda h: h.metadata.get("kind") != "trend")
+    return hits[:top_k]
 
 
 @timed("search_reference")
