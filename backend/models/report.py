@@ -49,6 +49,7 @@ class TestResult(BaseModel):
     canonical_name: Optional[str] = None   # e.g. "Hb" -> "Hemoglobin"
     value_std: Optional[float] = None      # value converted to the standard unit
     unit_std: Optional[str] = None
+    verified: Optional[bool] = None        # value found in the source text? (see verification)
 
 
 class ReportData(BaseModel):
@@ -95,6 +96,8 @@ class OCRResult(BaseModel):
 
 class ParsedReportResponse(BaseModel):
     report_id: int
+    patient_id: int
+    name_mismatch: bool = False  # name printed on the report differs from the chosen profile
     ocr: OCRResult
     structured: ReportData
     summary: str           # LLM-generated plain-language summary
@@ -103,16 +106,18 @@ class ParsedReportResponse(BaseModel):
 
 
 class RetrievedChunk(BaseModel):
+    id: str                # evidence id shown to the LLM: "R1".. (report) / "S1".. (reference)
     source_type: str       # "report" | "reference"
-    source_name: str       # e.g., "Your CBC report (2024-01-15)" or "MedlinePlus: Anemia"
+    source_name: str       # e.g. "Your CBC report (2024-01-15)" or "MedlinePlus: Anemia"
     source_url: Optional[str] = None
     snippet: str
-    score: float           # similarity score (0–1)
+    score: float           # cosine similarity to the question
     metadata: dict = {}
 
 
 class SourceCitation(BaseModel):
-    """A structured source citation included with the answer."""
+    """An evidence chunk the answer actually cited (verified in code)."""
+    id: str
     title: str
     url: Optional[str] = None
     snippet: str
@@ -122,12 +127,13 @@ class SourceCitation(BaseModel):
 
 class QAResponse(BaseModel):
     question: str
-    rewritten_query: Optional[str] = None  # set when query was rewritten for retrieval
-    report_chunks: List[RetrievedChunk]    # from Store A
-    reference_chunks: List[RetrievedChunk] # from Store B
+    rewritten_query: Optional[str] = None  # standalone version of a follow-up question
+    report_chunks: List[RetrievedChunk]    # Store A evidence
+    reference_chunks: List[RetrievedChunk] # Store B evidence
     answer: str
-    refused: bool = False   # True if no relevant context found
-    # ── Answer metadata ──
-    source_citations: List[SourceCitation] = []  # structured citations for UI display
-    confidence: str = "Medium"                   # "High" | "Medium" | "Low"
-    latency_ms: Optional[int] = None             # end-to-end answer latency in ms
+    refused: bool = False                  # True when the system declined to answer
+    grounded: bool = False                 # answered AND cited at least one valid evidence id
+    source_citations: List[SourceCitation] = []
+    invalid_citations: List[str] = []      # ids the LLM cited that were never retrieved
+    top_similarity: float = 0.0            # best evidence similarity (input to the gate)
+    latency_ms: Optional[int] = None

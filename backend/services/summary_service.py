@@ -24,8 +24,9 @@ def _format_all_tests(tests: List[TestResult]) -> str:
     lines.append("-" * 70)
     for t in tests:
         status_label = t.status.value if hasattr(t.status, "value") else str(t.status)
+        note = " (could not be verified in the report text)" if t.verified is False else ""
         lines.append(
-            f"{t.name} | {t.value} {t.unit} | ref: {t.reference_range} | {status_label}"
+            f"{t.name} | {t.value} {t.unit} | ref: {t.reference_range} | {status_label}{note}"
         )
     return "\n".join(lines)
 

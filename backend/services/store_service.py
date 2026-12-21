@@ -1,67 +1,69 @@
 """
-SQLite store service — persists parsed reports and their test results.
-Uses SQLAlchemy Core (no ORM overhead) for simplicity.
+SQLite store — patients, reports and individual test results (SQLAlchemy Core).
+
+Design choices worth knowing:
+  * Every report belongs to a patient PROFILE chosen by the user at upload time.
+    The name the OCR read off the paper is stored, but never used as identity.
+  * Each upload is fingerprinted with SHA-256. Uploading the same file twice for
+    the same patient is rejected, so trends never get duplicate points.
+  * Test rows store both the value as printed and the value in standard units,
+    so trends work even when two labs use different units.
 """
 from __future__ import annotations
 
-import json
+import hashlib
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from sqlalchemy import (
-    Column,
-    Float,
-    Integer,
-    MetaData,
-    String,
-    Table,
-    Text,
-    create_engine,
-    insert,
-    select,
+    Boolean, Column, Float, ForeignKey, Integer, MetaData, String, Table, Text,
+    UniqueConstraint, create_engine, event, func, insert, select,
 )
 
 from backend.config import get_settings
 from backend.models.report import ReportData
 
 logger = logging.getLogger(__name__)
-
 metadata = MetaData()
 
-reports_table = Table(
-    "reports",
-    metadata,
+patients_table = Table(
+    "patients", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("patient", String(256)),
-    Column("report_date", String(10)),  # YYYY-MM-DD
+    Column("name", String(256), nullable=False, unique=True),
+    Column("created_at", String(32)),
+)
+
+reports_table = Table(
+    "reports", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("patient_id", Integer, ForeignKey("patients.id"), nullable=False),
+    Column("file_sha256", String(64), nullable=False),
+    Column("name_on_report", String(256)),   # what the OCR read — informational only
+    Column("report_date", String(10)),       # YYYY-MM-DD
     Column("report_type", String(64)),
     Column("lab_name", String(256), nullable=True),
     Column("doctor", String(256), nullable=True),
-    Column("raw_json", Text),           # full ReportData as JSON
+    Column("raw_json", Text),                # full flagged ReportData
+    Column("summary", Text),
     Column("uploaded_at", String(32)),
+    UniqueConstraint("patient_id", "file_sha256", name="uq_patient_file"),
 )
 
 test_results_table = Table(
-    "test_results",
-    metadata,
+    "test_results", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("report_id", Integer),
-    Column("test_name", String(256)),
+    Column("report_id", Integer, ForeignKey("reports.id"), nullable=False),
+    Column("test_name", String(256)),        # as printed
+    Column("canonical_name", String(128), nullable=True),
     Column("value", Float),
     Column("unit", String(64)),
+    Column("value_std", Float, nullable=True),
+    Column("unit_std", String(32), nullable=True),
     Column("reference_range", String(128)),
     Column("status", String(32)),
+    Column("verified", Boolean, nullable=True),
 )
-
-
-def _get_engine():
-    settings = get_settings()
-    db_url = f"sqlite:///{settings.db_path}"
-    engine = create_engine(db_url, connect_args={"check_same_thread": False})
-    metadata.create_all(engine)
-    return engine
-
 
 _engine = None
 
@@ -69,250 +71,164 @@ _engine = None
 def get_engine():
     global _engine
     if _engine is None:
-        _engine = _get_engine()
+        settings = get_settings()
+        _engine = create_engine(f"sqlite:///{settings.db_path}",
+                                connect_args={"check_same_thread": False})
+
+        @event.listens_for(_engine, "connect")
+        def _enable_fk(dbapi_conn, _):
+            dbapi_conn.execute("PRAGMA foreign_keys=ON")
+
+        metadata.create_all(_engine)
     return _engine
 
 
-def save_report(report: ReportData) -> int:
-    """
-    Persist a fully-flagged ReportData to SQLite.
-    Returns the new report row ID.
-    """
-    engine = get_engine()
-    now = datetime.utcnow().isoformat()
-
-    with engine.begin() as conn:
-        result = conn.execute(
-            insert(reports_table).values(
-                patient=report.patient,
-                report_date=report.report_date,
-                report_type=report.report_type.value,
-                lab_name=report.lab_name,
-                doctor=report.doctor,
-                raw_json=report.model_dump_json(),
-                uploaded_at=now,
-            )
-        )
-        report_id = result.inserted_primary_key[0]
-        logger.info("Saved report id=%d for patient='%s'", report_id, report.patient)
-
-        # Save individual test rows
-        for t in report.tests:
-            conn.execute(
-                insert(test_results_table).values(
-                    report_id=report_id,
-                    test_name=t.name,
-                    value=t.value,
-                    unit=t.unit,
-                    reference_range=t.reference_range,
-                    status=t.status.value,
-                )
-            )
-
-    return report_id
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def list_reports() -> List[dict]:
-    """Return all stored reports as dicts (without full raw_json)."""
-    engine = get_engine()
-    with engine.connect() as conn:
-        rows = conn.execute(
-            select(
-                reports_table.c.id,
-                reports_table.c.patient,
-                reports_table.c.report_date,
-                reports_table.c.report_type,
-                reports_table.c.lab_name,
-                reports_table.c.doctor,
-                reports_table.c.uploaded_at,
-            ).order_by(reports_table.c.uploaded_at.desc())
-        ).fetchall()
+def file_fingerprint(file_bytes: bytes) -> str:
+    return hashlib.sha256(file_bytes).hexdigest()
+
+
+# ── Patients ─────────────────────────────────────────────────────────────────
+
+def create_patient(name: str) -> dict:
+    """Create a patient profile, or return the existing one with that name."""
+    name = " ".join(name.split())
+    with get_engine().begin() as conn:
+        row = conn.execute(select(patients_table).where(
+            func.lower(patients_table.c.name) == name.lower())).fetchone()
+        if row:
+            return dict(row._mapping)
+        pid = conn.execute(insert(patients_table).values(
+            name=name, created_at=_now())).inserted_primary_key[0]
+    return {"id": pid, "name": name, "created_at": _now()}
+
+
+def list_patients() -> List[dict]:
+    with get_engine().connect() as conn:
+        rows = conn.execute(select(patients_table).order_by(patients_table.c.name)).fetchall()
     return [dict(r._mapping) for r in rows]
 
 
+def get_patient(patient_id: int) -> Optional[dict]:
+    with get_engine().connect() as conn:
+        row = conn.execute(select(patients_table).where(
+            patients_table.c.id == patient_id)).fetchone()
+    return dict(row._mapping) if row else None
+
+
+# ── Reports ──────────────────────────────────────────────────────────────────
+
+def find_duplicate(patient_id: int, sha256: str) -> Optional[int]:
+    """Return the id of an identical report already uploaded for this patient."""
+    with get_engine().connect() as conn:
+        row = conn.execute(select(reports_table.c.id).where(
+            reports_table.c.patient_id == patient_id,
+            reports_table.c.file_sha256 == sha256)).fetchone()
+    return row[0] if row else None
+
+
+def save_report(patient_id: int, sha256: str, report: ReportData, summary: str) -> int:
+    """Persist a flagged report and its test rows in one transaction."""
+    with get_engine().begin() as conn:
+        report_id = conn.execute(insert(reports_table).values(
+            patient_id=patient_id,
+            file_sha256=sha256,
+            name_on_report=report.patient,
+            report_date=report.report_date,
+            report_type=report.report_type.value,
+            lab_name=report.lab_name,
+            doctor=report.doctor,
+            raw_json=report.model_dump_json(),
+            summary=summary,
+            uploaded_at=_now(),
+        )).inserted_primary_key[0]
+        if report.tests:
+            conn.execute(insert(test_results_table), [
+                {
+                    "report_id": report_id,
+                    "test_name": t.name,
+                    "canonical_name": t.canonical_name,
+                    "value": t.value,
+                    "unit": t.unit,
+                    "value_std": t.value_std,
+                    "unit_std": t.unit_std,
+                    "reference_range": t.reference_range,
+                    "status": t.status.value,
+                    "verified": t.verified,
+                }
+                for t in report.tests
+            ])
+    logger.info("Saved report id=%d for patient_id=%d (%d tests)",
+                report_id, patient_id, len(report.tests))
+    return report_id
+
+
+def list_reports(patient_id: Optional[int] = None) -> List[dict]:
+    """Report metadata (no raw JSON), newest upload first."""
+    q = select(
+        reports_table.c.id, reports_table.c.patient_id, reports_table.c.name_on_report,
+        reports_table.c.report_date, reports_table.c.report_type, reports_table.c.lab_name,
+        reports_table.c.doctor, reports_table.c.uploaded_at,
+    ).order_by(reports_table.c.uploaded_at.desc(), reports_table.c.id.desc())
+    if patient_id is not None:
+        q = q.where(reports_table.c.patient_id == patient_id)
+    with get_engine().connect() as conn:
+        return [dict(r._mapping) for r in conn.execute(q).fetchall()]
+
+
 def get_report_by_id(report_id: int) -> Optional[ReportData]:
-    """Load a single report from SQLite and deserialize to ReportData."""
-    engine = get_engine()
-    with engine.connect() as conn:
-        row = conn.execute(
-            select(reports_table.c.raw_json).where(reports_table.c.id == report_id)
-        ).fetchone()
-    if row is None:
-        return None
-    return ReportData.model_validate_json(row.raw_json)
+    with get_engine().connect() as conn:
+        row = conn.execute(select(reports_table.c.raw_json).where(
+            reports_table.c.id == report_id)).fetchone()
+    return ReportData.model_validate_json(row.raw_json) if row else None
 
 
-def get_unique_patients() -> List[str]:
-    """Return a list of unique patient names from all reports."""
-    engine = get_engine()
-    with engine.connect() as conn:
-        rows = conn.execute(
-            select(reports_table.c.patient).distinct().order_by(reports_table.c.patient)
-        ).fetchall()
-    return [r[0] for r in rows if r[0]]
-
-
-def get_patient_trends(patient_name: str) -> dict:
-    """
-    Return time-series trend data for all tests of a given patient.
-    Format:
-    {
-        "patient": "John Doe",
-        "trends": {
-            "Hemoglobin": [
-                {"date": "2023-01-01", "value": 14.5, "unit": "g/dL", "status": "NORMAL"},
-                ...
-            ]
-        }
-    }
-    """
-    engine = get_engine()
-    
-    query = (
+def get_test_history(patient_id: int) -> List[dict]:
+    """Every test row for a patient, oldest report first (input to the trend engine)."""
+    q = (
         select(
-            reports_table.c.report_date,
-            test_results_table.c.test_name,
-            test_results_table.c.value,
-            test_results_table.c.unit,
-            test_results_table.c.status,
+            reports_table.c.id.label("report_id"), reports_table.c.report_date,
+            test_results_table.c.test_name, test_results_table.c.canonical_name,
+            test_results_table.c.value, test_results_table.c.unit,
+            test_results_table.c.value_std, test_results_table.c.unit_std,
+            test_results_table.c.reference_range, test_results_table.c.status,
+            test_results_table.c.verified,
         )
-        .select_from(reports_table.join(test_results_table, reports_table.c.id == test_results_table.c.report_id))
-        .where(reports_table.c.patient == patient_name)
-        .order_by(reports_table.c.report_date.asc())
+        .select_from(reports_table.join(
+            test_results_table, reports_table.c.id == test_results_table.c.report_id))
+        .where(reports_table.c.patient_id == patient_id)
+        .order_by(reports_table.c.report_date.asc(), reports_table.c.id.asc())
     )
-    
-    trends = {}
-    with engine.connect() as conn:
-        rows = conn.execute(query).fetchall()
-        
-    for row in rows:
-        test_name = row.test_name
-        if test_name not in trends:
-            trends[test_name] = []
-            
-        trends[test_name].append({
-            "date": row.report_date,
-            "value": row.value,
-            "unit": row.unit,
-            "status": row.status
-        })
-        
-    return {
-        "patient": patient_name,
-        "trends": trends
-    }
+    with get_engine().connect() as conn:
+        return [dict(r._mapping) for r in conn.execute(q).fetchall()]
 
+
+# ── Platform metrics (powers GET /reports/metrics) ───────────────────────────
 
 def get_metrics() -> dict:
-    """
-    Compute platform-wide analytics from SQLite for the /reports/metrics endpoint.
-
-    Returns
-    -------
-    {
-        total_reports        : int,
-        total_patients       : int,
-        total_tests          : int,
-        status_breakdown     : {NORMAL:n, BORDERLINE:n, ABNORMAL:n, CRITICAL:n, UNKNOWN:n},
-        report_type_breakdown: {CBC:n, ...},
-        critical_rate_pct    : float,   # % of tests flagged CRITICAL
-        abnormal_rate_pct    : float,   # % of tests flagged ABNORMAL or CRITICAL
-        top_flagged_tests    : [{"test_name": str, "count": int}, ...],  # top-10
-        recent_uploads       : [{"id":int,"patient":str,"report_date":str,"report_type":str,"uploaded_at":str}, ...],
-        reports_by_date      : [{"date":str,"count":int}, ...],          # last 30 days
-    }
-    """
-    from collections import Counter
-    from sqlalchemy import func, text as sa_text
-
-    engine = get_engine()
-
-    with engine.connect() as conn:
-        # ── Totals ────────────────────────────────────────────────────────────
-        total_reports = conn.execute(
-            select(func.count()).select_from(reports_table)
-        ).scalar() or 0
-
-        total_patients = conn.execute(
-            select(func.count(reports_table.c.patient.distinct()))
-        ).scalar() or 0
-
-        total_tests = conn.execute(
-            select(func.count()).select_from(test_results_table)
-        ).scalar() or 0
-
-        # ── Status breakdown ─────────────────────────────────────────────────
+    """Counts and status breakdown across all stored reports."""
+    with get_engine().connect() as conn:
+        total_reports = conn.execute(select(func.count()).select_from(reports_table)).scalar()
+        total_patients = conn.execute(select(func.count()).select_from(patients_table)).scalar()
+        total_tests = conn.execute(select(func.count()).select_from(test_results_table)).scalar()
         status_rows = conn.execute(
-            select(test_results_table.c.status, func.count().label("cnt"))
-            .group_by(test_results_table.c.status)
-        ).fetchall()
-        status_breakdown: dict[str, int] = {
-            "NORMAL": 0, "BORDERLINE": 0, "ABNORMAL": 0, "CRITICAL": 0, "UNKNOWN": 0
-        }
-        for row in status_rows:
-            if row.status in status_breakdown:
-                status_breakdown[row.status] = row.cnt
-
-        # ── Report type breakdown ────────────────────────────────────────────
-        type_rows = conn.execute(
-            select(reports_table.c.report_type, func.count().label("cnt"))
-            .group_by(reports_table.c.report_type)
-            .order_by(func.count().desc())
-        ).fetchall()
-        report_type_breakdown = {r.report_type: r.cnt for r in type_rows}
-
-        # ── Top flagged biomarkers (non-NORMAL, non-UNKNOWN) ─────────────────
+            select(test_results_table.c.status, func.count())
+            .group_by(test_results_table.c.status)).fetchall()
         flagged_rows = conn.execute(
-            select(test_results_table.c.test_name, func.count().label("cnt"))
-            .where(test_results_table.c.status.in_(["ABNORMAL", "CRITICAL", "BORDERLINE"]))
-            .group_by(test_results_table.c.test_name)
-            .order_by(func.count().desc())
-            .limit(10)
-        ).fetchall()
-        top_flagged_tests = [{"test_name": r.test_name, "count": r.cnt} for r in flagged_rows]
+            select(func.coalesce(test_results_table.c.canonical_name,
+                                 test_results_table.c.test_name).label("name"), func.count())
+            .where(test_results_table.c.status.in_(["BORDERLINE", "ABNORMAL", "CRITICAL"]))
+            .group_by("name").order_by(func.count().desc()).limit(10)).fetchall()
 
-        # ── Recent uploads (last 5) ───────────────────────────────────────────
-        recent_rows = conn.execute(
-            select(
-                reports_table.c.id,
-                reports_table.c.patient,
-                reports_table.c.report_date,
-                reports_table.c.report_type,
-                reports_table.c.uploaded_at,
-            ).order_by(reports_table.c.uploaded_at.desc()).limit(5)
-        ).fetchall()
-        recent_uploads = [dict(r._mapping) for r in recent_rows]
-
-        # ── Reports by date (last 30 calendar days) ───────────────────────────
-        # SQLite: substr(uploaded_at, 1, 10) gives YYYY-MM-DD
-        date_rows = conn.execute(
-            sa_text(
-                "SELECT substr(uploaded_at,1,10) AS day, COUNT(*) AS cnt "
-                "FROM reports "
-                "WHERE uploaded_at >= date('now', '-30 days') "
-                "GROUP BY day ORDER BY day"
-            )
-        ).fetchall()
-        reports_by_date = [{"date": r.day, "count": r.cnt} for r in date_rows]
-
-    # ── Derived rates ─────────────────────────────────────────────────────────
-    critical_rate_pct = 0.0
-    abnormal_rate_pct = 0.0
-    if total_tests > 0:
-        critical_rate_pct = round(status_breakdown["CRITICAL"] / total_tests * 100, 1)
-        abnormal_rate_pct = round(
-            (status_breakdown["ABNORMAL"] + status_breakdown["CRITICAL"]) / total_tests * 100, 1
-        )
-
+    status_breakdown = {s: 0 for s in ("NORMAL", "BORDERLINE", "ABNORMAL", "CRITICAL", "UNKNOWN")}
+    status_breakdown.update({s: n for s, n in status_rows if s in status_breakdown})
     return {
         "total_reports": total_reports,
         "total_patients": total_patients,
         "total_tests": total_tests,
         "status_breakdown": status_breakdown,
-        "report_type_breakdown": report_type_breakdown,
-        "critical_rate_pct": critical_rate_pct,
-        "abnormal_rate_pct": abnormal_rate_pct,
-        "top_flagged_tests": top_flagged_tests,
-        "recent_uploads": recent_uploads,
-        "reports_by_date": reports_by_date,
+        "top_flagged_tests": [{"test_name": n, "count": c} for n, c in flagged_rows],
     }

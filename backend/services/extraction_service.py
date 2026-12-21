@@ -185,8 +185,6 @@ def extract_structured_data(ocr_text: str) -> ReportData:
     Falls back to a retry prompt if the first attempt returns empty/invalid tests.
     Raises ValueError if parsing ultimately fails.
     """
-    # Clear cached LLM instance so updated max_tokens setting is picked up
-    get_llm.cache_clear()
     llm = get_llm()
 
     # Limit OCR to 6000 chars — keeps prompt+response well within 8192 token budget

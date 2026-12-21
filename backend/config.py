@@ -36,7 +36,10 @@ class Settings(BaseSettings):
     reference_collection: str = "reference_corpus"
 
     # Retrieval
-    retrieval_top_k: int = 3
+    retrieval_top_k: int = 5
+    # Evidence gate: below this cosine similarity we refuse instead of answering.
+    # Chosen from the abstention evaluation (scripts/eval_qa.py).
+    min_evidence_similarity: float = 0.30
 
     # Server
     backend_host: str = "0.0.0.0"
