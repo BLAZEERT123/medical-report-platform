@@ -80,3 +80,13 @@ def test_normalize_test_fills_standard_fields():
 def test_normalize_test_leaves_unknown_tests_alone():
     t = normalize_test(TestResult(name="Rare Marker", value=3, unit="x", reference_range="1-2"))
     assert t.canonical_name is None and t.value_std is None
+
+
+@pytest.mark.parametrize("value,ref,expected", [
+    (250000, "1,50,000 - 4,10,000", TestStatus.NORMAL),     # Indian digit grouping
+    (7800, "4,000 - 11,000", TestStatus.NORMAL),
+    (15000, "1,50,000 - 4,10,000", TestStatus.CRITICAL),
+])
+def test_reference_ranges_with_thousands_separators(value, ref, expected):
+    t = TestResult(name="Platelet Count", value=value, unit="/cumm", reference_range=ref)
+    assert flag_test(t).status == expected

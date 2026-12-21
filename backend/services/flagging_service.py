@@ -43,6 +43,9 @@ def _parse_range(ref_range: str) -> Tuple[Optional[float], Optional[float]]:
     # Keep only the leading numeric / operator portion.
     ref = re.sub(r"\s*[A-Za-z%/][A-Za-z%/\d.]*$", "", ref).strip()
 
+    # Drop thousands separators: "1,50,000 - 4,10,000" -> "150000 - 410000"
+    ref = re.sub(r"(?<=\d),(?=\d)", "", ref)
+
     # Normalise all dash variants (en‑dash, em‑dash, figure‑dash, minus sign) → ASCII hyphen
     ref = re.sub(r"[\u2012\u2013\u2014\u2015\u2212]", "-", ref)
 
