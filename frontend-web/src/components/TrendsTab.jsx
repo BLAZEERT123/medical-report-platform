@@ -1,214 +1,100 @@
-import React, { useState, useEffect } from 'react';
-import { Activity, User as UserIcon, TrendingUp, AlertCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceArea
-} from 'recharts';
+import { useState, useEffect } from 'react';
+import { TrendingUp, AlertCircle } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { api } from '../api';
+import { trendText, statusChangeText, formatValue } from '../format';
+import StatusBadge from './StatusBadge';
 
-export default function TrendsTab({ backendUrl }) {
-  const [patients, setPatients] = useState([]);
-  const [selectedPatient, setSelectedPatient] = useState('');
-  const [trendData, setTrendData] = useState(null);
-  const [selectedBiomarker, setSelectedBiomarker] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    // Fetch unique patients on mount
-    fetch(`${backendUrl}/reports/patients`)
-      .then(res => res.json())
-      .then(data => {
-        setPatients(data);
-        if (data.length > 0) {
-          setSelectedPatient(data[0]);
-        }
-      })
-      .catch(err => console.error(err));
-  }, [backendUrl]);
+// Shows one small chart per test. All numbers (change, % change, direction)
+// come from the backend's deterministic trend engine, not from the LLM.
+export default function TrendsTab({ patient }) {
+  const [trends, setTrends] = useState(null); // null = still loading
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!selectedPatient) return;
-    setIsLoading(true);
-    fetch(`${backendUrl}/reports/trends/${encodeURIComponent(selectedPatient)}`)
-      .then(res => res.json())
-      .then(data => {
-        setTrendData(data.trends);
-        const markers = Object.keys(data.trends);
-        if (markers.length > 0) {
-          setSelectedBiomarker(markers[0]);
-        } else {
-          setSelectedBiomarker('');
-        }
-      })
-      .catch(err => console.error(err))
-      .finally(() => setIsLoading(false));
-  }, [selectedPatient, backendUrl]);
+    let ignore = false; // drop a late response if the patient changed meanwhile
+    setTrends(null);
+    setError(null);
+    api(`/patients/${patient.id}/trends`)
+      .then((data) => { if (!ignore) setTrends(data.trends); })
+      .catch((err) => { if (!ignore) setError(err.message); });
+    return () => { ignore = true; };
+  }, [patient.id]);
 
-  // Format data for Recharts
-  const currentChartData = selectedBiomarker && trendData ? trendData[selectedBiomarker] : [];
-  
-  // Try to parse reference range for the ReferenceArea (e.g. "13-17" or "<100")
-  let yMinRef = null;
-  let yMaxRef = null;
-  if (currentChartData.length > 0 && currentChartData[0].reference_range) {
-    const range = currentChartData[0].reference_range;
-    const dashMatch = range.match(/([\d\.]+)\s*-\s*([\d\.]+)/);
-    if (dashMatch) {
-      yMinRef = parseFloat(dashMatch[1]);
-      yMaxRef = parseFloat(dashMatch[2]);
-    } else if (range.includes('<')) {
-      yMaxRef = parseFloat(range.replace(/[^\d\.]/g, ''));
-    } else if (range.includes('>')) {
-      yMinRef = parseFloat(range.replace(/[^\d\.]/g, ''));
-    }
+  if (error) return <div className="banner banner-error"><AlertCircle size={16} /> {error}</div>;
+  if (trends === null) return <p style={{ color: 'var(--text-muted)' }}>Loading trends…</p>;
+  if (trends.length === 0) {
+    return (
+      <div className="glass-card empty-state">
+        <TrendingUp size={48} style={{ opacity: 0.3, margin: '0 auto 1rem' }} />
+        <p>No results yet for {patient.name}. Upload a report to start tracking trends.</p>
+      </div>
+    );
   }
 
-  // Custom Tooltip
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="glass-card" style={{ padding: '1rem', border: '1px solid var(--border)' }}>
-          <p style={{ color: 'var(--primary)', fontWeight: 600, marginBottom: '0.5rem' }}>{label}</p>
-          <p style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
-            {data.value} <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{data.unit}</span>
-          </p>
-          <p style={{ fontSize: '0.75rem', marginTop: '0.5rem', 
-            color: data.status === 'NORMAL' ? 'var(--status-normal)' : 'var(--status-abnormal)',
-            textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 700
-          }}>
-            {data.status}
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
+  return (
+    <div>
+      <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
+        {trends.length} test{trends.length === 1 ? '' : 's'} tracked for <strong style={{ color: 'var(--text-main)' }}>{patient.name}</strong>.
+        Flagged tests are listed first. Values are compared in standard units.
+      </p>
+      <div className="trend-grid">
+        {trends.map((t) => <TrendCard key={t.test} trend={t} />)}
+      </div>
+    </div>
+  );
+}
+
+function TrendCard({ trend }) {
+  const single = trend.points.length < 2;
+  const statusChange = statusChangeText(trend);
 
   return (
-    <div style={{ display: 'flex', gap: '2rem', height: 'calc(100vh - 180px)' }}>
-      {/* Sidebar Controls */}
-      <div style={{ width: '300px', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        
-        <div className="glass-card" style={{ padding: '1.5rem' }}>
-          <h3 style={{ fontSize: '1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <UserIcon size={18} color="var(--primary)" /> Select Patient
-          </h3>
-          <select 
-            value={selectedPatient} 
-            onChange={(e) => setSelectedPatient(e.target.value)}
-            style={{ 
-              width: '100%', padding: '0.75rem', borderRadius: '8px', 
-              background: 'rgba(0,0,0,0.3)', color: 'var(--text-main)', 
-              border: '1px solid var(--border)', outline: 'none'
-            }}
-          >
-            {patients.length === 0 && <option value="">No patients found</option>}
-            {patients.map(p => <option key={p} value={p}>{p}</option>)}
-          </select>
+    <div className="glass-card trend-card">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+        <div>
+          <h3 style={{ fontSize: '1.1rem' }}>{trend.test}</h3>
+          <p className="muted-small">{trend.unit}</p>
         </div>
-
-        <div className="glass-card" style={{ padding: '1.5rem', flex: 1, overflowY: 'auto' }}>
-          <h3 style={{ fontSize: '1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Activity size={18} color="var(--accent)" /> Biomarkers
-          </h3>
-          {isLoading ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Loading trends...</div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {trendData && Object.keys(trendData).length > 0 ? (
-                Object.keys(trendData).map(marker => (
-                  <button
-                    key={marker}
-                    onClick={() => setSelectedBiomarker(marker)}
-                    style={{
-                      padding: '0.75rem 1rem',
-                      textAlign: 'left',
-                      background: selectedBiomarker === marker ? 'var(--primary-bg)' : 'transparent',
-                      color: selectedBiomarker === marker ? 'var(--primary)' : 'var(--text-main)',
-                      border: `1px solid ${selectedBiomarker === marker ? 'rgba(0, 240, 255, 0.2)' : 'transparent'}`,
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      fontWeight: selectedBiomarker === marker ? 600 : 400
-                    }}
-                  >
-                    {marker}
-                  </button>
-                ))
-              ) : (
-                <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No data available for this patient.</div>
-              )}
-            </div>
-          )}
-        </div>
+        <StatusBadge status={trend.latest_status} />
       </div>
 
-      {/* Chart Area */}
-      <div className="glass-card" style={{ flex: 1, padding: '2rem', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ marginBottom: '2rem' }}>
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '1.5rem' }}>
-            <TrendingUp size={24} color="var(--primary)" /> 
-            {selectedBiomarker || 'Select a biomarker'} Trend
-          </h2>
-          {selectedBiomarker && trendData && trendData[selectedBiomarker] && (
-            <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem', fontSize: '0.9rem' }}>
-              Showing {trendData[selectedBiomarker].length} data point(s) for {selectedPatient}. 
-              {yMinRef !== null || yMaxRef !== null ? ` Reference Range: ${trendData[selectedBiomarker][0].reference_range}` : ''}
-            </p>
-          )}
+      {single ? (
+        <div style={{ padding: '1.5rem 0' }}>
+          <span style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--primary)' }}>{formatValue(trend.points[0].value)}</span>{' '}
+          <span className="muted-small">{trend.unit} on {trend.points[0].date}</span>
+          <p className="muted-small" style={{ marginTop: '0.5rem' }}>Only one result so far — upload another report to see a trend.</p>
         </div>
-
-        <div style={{ flex: 1, minHeight: 0 }}>
-          {currentChartData.length > 0 ? (
+      ) : (
+        <>
+          <p className={`trend-line trend-${trend.direction}`}>{trendText(trend)}</p>
+          <p className="muted-small">
+            {formatValue(trend.first_value)} → {formatValue(trend.latest_value)} {trend.unit}
+            {statusChange && <> · status {statusChange}</>}
+          </p>
+          <div style={{ height: 170, marginTop: '0.75rem' }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={currentChartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+              <LineChart data={trend.points} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis 
-                  dataKey="date" 
-                  stroke="var(--text-muted)" 
-                  tick={{ fill: 'var(--text-muted)' }} 
-                  tickMargin={10} 
-                />
-                <YAxis 
-                  stroke="var(--text-muted)" 
-                  tick={{ fill: 'var(--text-muted)' }} 
-                  tickMargin={10}
+                <XAxis dataKey="date" stroke="var(--text-muted)" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                <YAxis
+                  stroke="var(--text-muted)"
+                  tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                   domain={['auto', 'auto']}
+                  width={50}
+                  label={{ value: trend.unit, angle: -90, position: 'insideLeft', fill: 'var(--text-muted)', fontSize: 11 }}
                 />
-                <Tooltip content={<CustomTooltip />} />
-                
-                {/* Reference Range Highlight Area */}
-                {(yMinRef !== null || yMaxRef !== null) && (
-                  <ReferenceArea 
-                    y1={yMinRef !== null ? yMinRef : undefined} 
-                    y2={yMaxRef !== null ? yMaxRef : undefined} 
-                    fill="var(--status-normal-bg)" 
-                    fillOpacity={0.5} 
-                    strokeOpacity={0}
-                  />
-                )}
-                
-                <Line 
-                  type="monotone" 
-                  dataKey="value" 
-                  stroke="var(--primary)" 
-                  strokeWidth={3}
-                  dot={{ fill: 'var(--bg-color)', stroke: 'var(--primary)', strokeWidth: 2, r: 6 }}
-                  activeDot={{ r: 8, fill: 'var(--primary)', stroke: '#fff', strokeWidth: 2 }}
-                  animationDuration={1500}
+                <Tooltip
+                  contentStyle={{ background: '#0b1626', border: '1px solid var(--border)', borderRadius: 8 }}
+                  formatter={(value, _name, item) => [`${formatValue(value)} ${trend.unit} (${item.payload.status})`, trend.test]}
                 />
+                <Line type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2.5}
+                  dot={{ fill: 'var(--bg-color)', stroke: 'var(--primary)', strokeWidth: 2, r: 4 }} />
               </LineChart>
             </ResponsiveContainer>
-          ) : (
-            <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-              <div style={{ textAlign: 'center' }}>
-                <AlertCircle size={48} style={{ opacity: 0.2, margin: '0 auto 1rem' }} />
-                <p>No data to display. Please select a patient and biomarker.</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
