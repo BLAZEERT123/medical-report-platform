@@ -53,7 +53,12 @@ def extract(path, variant: str, cache: ec.LLMCache) -> tuple[ReportData, float]:
     """Run the real upload pipeline steps on one file (LLM output cached)."""
     data = path.read_bytes()
     ocr = ocr_service.extract_text_from_file(data, path.name)
-    key = cache.key(ec.code_fingerprint(), get_settings().llm_model, ocr.text)
+    # Key on the extraction code + model + text. Verification and flagging run AFTER
+    # the cache, so changing them re-scores without new LLM calls.
+    key = cache.key(ec.file_fingerprint("backend/services/extraction_service.py",
+                                        "backend/services/llm_factory.py",
+                                        "backend/models/report.py"),
+                    get_settings().llm_model, ocr.text)
     cached = cache.get(key)
     if cached:
         report = ReportData.model_validate(cached)

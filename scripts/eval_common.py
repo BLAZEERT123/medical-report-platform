@@ -102,6 +102,13 @@ def ensure_reference_index() -> int:
     return chroma_service.reference_collection().count()
 
 
+def file_fingerprint(*relative_paths: str) -> str:
+    h = hashlib.sha256()
+    for rp in relative_paths:
+        h.update((ROOT / rp).read_bytes())
+    return h.hexdigest()[:16]
+
+
 def code_fingerprint() -> str:
     """Hash of the backend source + settings. Part of every LLM cache key, so any
     change to prompts, retrieval or parsing forces fresh answers instead of reusing
